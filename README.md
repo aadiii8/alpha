@@ -1,53 +1,136 @@
 # Alpha — RAG Knowledge Assistant
 
-Alpha is a Retrieval-Augmented Generation (RAG) knowledge assistant built as a 3rd-year B.Tech AI & ML minor project. Users upload PDF, TXT, or DOCX documents and ask questions in a chat interface. Alpha answers strictly from the uploaded documents with source citations (file name + page number), or clearly states when the answer is not found.
+Alpha is a Retrieval-Augmented Generation (RAG) knowledge assistant built as a 3rd-year B.Tech AI & ML minor project. Users upload documents (**PDF**, **TXT**, **DOCX**) and ask questions in a chat interface. Alpha answers **strictly from the uploaded documents** with source citations (file name + page number), or explicitly states when the answer is not found instead of guessing.
+
+---
 
 ## Tech Stack
 
 - **Frontend:** React (Vite) + Tailwind CSS
 - **Backend:** Node.js + Express (plain JavaScript, ES modules)
-- **Database:** PostgreSQL + `pgvector` (Neon)
-- **AI:** Gemini API (wrapped behind a swappable provider interface)
-- **RAG Logic:** Custom chunking, retrieval, and prompting (no LangChain)
+- **Database:** PostgreSQL with `pgvector` (Neon free tier), plain SQL via `pg` (no ORM)
+- **Embeddings & LLM:** Google Gemini API (`gemini-embedding-001` at `768` dimensions + `gemini-4-hydrogen`), wrapped behind a swappable provider interface
+- **Custom RAG:** Chunking, cosine retrieval, and grounded prompting written from scratch (no LangChain)
 
-## Project Structure
+---
 
-```text
-alpha/
-├── client/                  # Vite + React + Tailwind starter
-├── server/                  # Express API + RAG service placeholders
-├── docs/
-│   ├── architecture.md      # Pipelines, planned DB schema, planned REST API
-│   └── tools.md             # Tool & library reference
-├── PROJECT_CONTEXT.md       # Project rules, 10-phase roadmap, progress checklist
-└── README.md
+## Architecture Overview
+
+```mermaid
+flowchart LR
+    subgraph Ingestion["Ingestion Pipeline"]
+        U["Upload PDF / TXT / DOCX"] --> P["Extract Text + Page Numbers"]
+        P --> C["Chunk Text (~800 chars, 120 overlap)"]
+        C --> E1["Embed Chunks (768-d)"]
+        E1 --> DB[("PostgreSQL + pgvector")]
+    end
+
+    subgraph Query["Query Pipeline"]
+        Q["User Question"] --> E2["Embed Question (768-d)"]
+        E2 --> S["Top-K Cosine Search (<=>)"]
+        DB --> S
+        S --> L["Grounded Prompt + Gemini LLM"]
+        L --> A["Answer + Citations / 'Not Found'"]
+    end
 ```
 
-## Getting Started (Phase 1)
+---
 
-### 1. Run the Server
+## Setup Instructions
 
+> **Important:** Everyone running this project must create and use their **own** free Gemini API key and **own** Neon database. Never commit `server/.env` or share credentials.
+
+### 1. Clone the Repository
+```bash
+git clone https://github.com/aadiii8/alpha.git
+cd alpha
+```
+
+### 2. Install Dependencies
 ```bash
 cd server
 npm install
-# Optional: copy .env.example to .env and adjust PORT if needed
-npm run dev
+
+cd ../client
+npm install
 ```
 
-Verify health endpoint: `http://localhost:5000/health` returns `{ "status": "ok" }`.
+### 3. Get Your Free Gemini API Key & Neon Database
+1. **Gemini API Key:** Sign in to [Google AI Studio](https://aistudio.google.com) and create a free API key.
+2. **Neon PostgreSQL:** Create a free project on [Neon](https://neon.tech) and copy your **direct** PostgreSQL connection string (`?sslmode=require`).
 
-### 2. Run the Client
+### 4. Configure `server/.env`
+Copy `server/.env.example` to `server/.env` and fill in your values:
 
 ```bash
-cd client
-npm install
-npm run dev
+# On Windows PowerShell (from alpha/server)
+Copy-Item .env.example .env
 ```
 
-Open the local Vite URL printed in the terminal (typically `http://localhost:5173`) to see the **Alpha** starter page.
+```env
+PORT=5000
+DATABASE_URL=postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require
+GEMINI_API_KEY=your_gemini_api_key_here
+EMBEDDING_MODEL=gemini-embedding-001
+LLM_MODEL=gemini-4-hydrogen
+```
 
-## Documentation
+### 5. Run the Database Migration
+From `alpha/server`:
+```bash
+npm run db:migrate
+```
+Optional smoke test to verify `pgvector` + cosine search + cascade delete:
+```bash
+npm run db:smoke
+```
 
-- [Project Context & Roadmap](PROJECT_CONTEXT.md)
-- [Architecture, Schema & API Plan](docs/architecture.md)
+---
+
+## Running Alpha Locally
+
+### Start the Backend Server
+```bash
+cd server
+npm run dev
+```
+- Server runs on `http://localhost:5000`
+- `GET /health` -> `{"status":"ok"}`
+- `GET /health/db` -> `{"status":"ok","db":"connected","pgvector":true}`
+
+### Start the Frontend Client
+```bash
+cd client
+npm run dev
+```
+- Open the local Vite URL printed in the terminal (typically `http://localhost:5173`).
+
+### Run the Phase 2 CLI Proof of Concept
+From the repo root (`alpha/`):
+```bash
+node poc/run.js path/to/file.pdf "Your question here"
+```
+
+---
+
+## Project Roadmap & Progress
+
+- [x] **Phase 1:** Planning, architecture, repo setup
+- [x] **Phase 2:** Proof of concept script (1 PDF -> chunk -> embed -> ask -> answer)
+- [x] **Phase 3:** Backend + DB setup (Express, Neon, `pgvector` schema)
+- [ ] **Phase 4:** Ingestion pipeline (upload API, parsing, chunking, embeddings, storage)
+- [ ] **Phase 5:** Retrieval (cosine similarity, top-k)
+- [ ] **Phase 6:** Answer generation (prompt, LLM call, citations, "not found" handling)
+- [ ] **Phase 7:** Frontend (chat UI, upload panel, document list)
+- [ ] **Phase 8:** Advanced features (streaming, source chips, multi-doc, chat history)
+- [ ] **Phase 9:** Testing and evaluation (test question set, chunk size comparison)
+- [ ] **Phase 10:** Deployment and documentation
+
+---
+
+## Further Documentation
+
+- [Project Context & Rules](PROJECT_CONTEXT.md)
+- [System Architecture, Schema & API](docs/architecture.md)
 - [Tools & Libraries](docs/tools.md)
+- [Phase 2 POC Test Results](docs/phase2-test-results.md)
