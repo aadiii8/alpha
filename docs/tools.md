@@ -16,8 +16,8 @@ This reference lists the core tools, platforms, and libraries used across the pr
 - **Multer (planned in Phase 4):** Receives uploaded PDF, TXT, and DOCX files via `multipart/form-data` requests.
 - **CORS (planned when connecting client & server):** Allows the Vite frontend origin to call the Express API during development and deployment.
 
-## Document Parsing (Planned in Phase 2 / 4)
-- **pdf-parse / pdfjs-dist (to be finalized in Phase 2):** Extracts text and per-page content from uploaded PDF files.
+## Document Parsing (Added in Phase 2 / Planned in Phase 4)
+- **pdfjs-dist:** Extracts text reliably page by page from PDF files using Mozilla's PDF.js engine (`pdfjs-dist/legacy/build/pdf.mjs`) so citations map accurately to page numbers.
 - **mammoth (planned in Phase 4):** Extracts clean text from uploaded `.docx` Word documents.
 
 ## Database & Vector Search (Planned in Phase 3)
@@ -26,8 +26,10 @@ This reference lists the core tools, platforms, and libraries used across the pr
 - **Neon:** Hosts our serverless PostgreSQL database with `pgvector` support on a free tier.
 - **pg (`node-postgres`):** Connects our Express backend to PostgreSQL using plain SQL queries.
 
-## AI (Embeddings & LLM, Planned in Phase 2)
-- **Google Gemini API (`@google/genai` or REST `fetch`):** Generates semantic embeddings for text chunks/queries and produces grounded answers from retrieved context.
+## AI (Embeddings & LLM, Added in Phase 2)
+- **Google Gen AI SDK (`@google/genai`):** Official JavaScript SDK used behind our provider interfaces (`embedder.js`, `llm.js`) to call Gemini models.
+- **`gemini-embedding-001`:** Free-tier Gemini text embedding model supporting `768`-dimensional output and `RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY` task types.
+- **`gemini-4-hydrogen`:** Current free-tier Gemini text generation model (called with `LOW` thinking level and low temperature for fast, grounded Q&A).
 
 ## Development & Version Control
 - **Git:** Tracks code changes cleanly across all 10 project phases.

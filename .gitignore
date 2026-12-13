@@ -17,3 +17,6 @@ out/
 npm-debug.log*
 .DS_Store
 Thumbs.db
+
+# POC embedding cache
+poc/.cache/

@@ -87,7 +87,7 @@ D:\vibecoding\alpha\
 ## 6. Progress
 
 - [x] Phase 1: Planning, architecture, repo setup
-- [ ] Phase 2: Proof of concept script (1 PDF -> chunk -> embed -> ask -> answer)
+- [x] Phase 2: Proof of concept script (1 PDF -> chunk -> embed -> ask -> answer)
 - [ ] Phase 3: Backend + DB setup (Express, Neon, pgvector schema)
 - [ ] Phase 4: Ingestion pipeline (upload API, parsing, chunking, embeddings, storage)
 - [ ] Phase 5: Retrieval (cosine similarity, top-k)
