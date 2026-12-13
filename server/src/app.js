@@ -1,5 +1,6 @@
 import express from "express";
 import { query } from "./db/pool.js";
+import documentsRouter from "./routes/documents.js";
 
 export function createApp() {
   const app = express();
@@ -33,11 +34,14 @@ export function createApp() {
     }
   });
 
+  app.use("/api", documentsRouter);
+
   // Centralized error handler that never leaks secrets, connection strings, or stack traces.
   app.use((err, req, res, next) => {
     console.error("Unhandled server error:", err.message);
     const status = Number.isInteger(err.status) ? err.status : 500;
-    res.status(status).json({ error: "Internal server error" });
+    const message = status >= 400 && status < 500 ? err.message : "Internal server error";
+    res.status(status).json({ error: message });
   });
 
   return app;

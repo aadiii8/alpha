@@ -55,12 +55,12 @@ D:\vibecoding\alpha\
 │   ├── package.json
 │   └── vite.config.js
 ├── server/                  # Node.js + Express backend (ES modules)
-│   ├── scripts/             # Verification scripts (e.g. db-smoke.js)
+│   ├── scripts/             # Verification scripts (db-smoke.js, ingest-test.js)
 │   ├── src/
 │   │   ├── config/          # Environment validation & AI provider configuration
 │   │   ├── db/              # pg Pool, schema.sql, migrate.js, and plain-SQL queries.js
-│   │   ├── routes/          # Express route handlers
-│   │   ├── services/        # Core RAG modules (parser, chunker, embedder, retriever, llm)
+│   │   ├── routes/          # Express route handlers (documents.js)
+│   │   ├── services/        # Core RAG modules (parser, chunker, embedder, ingest, retriever, llm)
 │   │   ├── app.js           # Express app setup, routes, and error middleware
 │   │   └── index.js         # Server listener and graceful pool shutdown
 │   ├── .env.example
@@ -92,7 +92,7 @@ D:\vibecoding\alpha\
 - [x] Phase 1: Planning, architecture, repo setup
 - [x] Phase 2: Proof of concept script (1 PDF -> chunk -> embed -> ask -> answer)
 - [x] Phase 3: Backend + DB setup (Express, Neon, pgvector schema)
-- [ ] Phase 4: Ingestion pipeline (upload API, parsing, chunking, embeddings, storage)
+- [x] Phase 4: Ingestion pipeline (upload API, parsing, chunking, embeddings, storage)
 - [ ] Phase 5: Retrieval (cosine similarity, top-k)
 - [ ] Phase 6: Answer generation (prompt, LLM call, citations, "not found" handling)
 - [ ] Phase 7: Frontend (chat UI, upload panel, document list)

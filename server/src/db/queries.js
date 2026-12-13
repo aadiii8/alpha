@@ -13,20 +13,71 @@ export function toVectorLiteral(embedding) {
 }
 
 /**
- * Inserts a document metadata row and returns the created record.
+ * Looks up an existing document by SHA-256 content hash to prevent duplicate ingestion.
  */
-export async function insertDocument({ filename, mimeType, pageCount = 0, chunkCount = 0 }) {
+export async function findDocumentByHash(contentHash) {
   const sql = `
-    INSERT INTO documents (filename, mime_type, page_count, chunk_count)
-    VALUES ($1, $2, $3, $4)
-    RETURNING id, filename, mime_type, page_count, chunk_count, created_at;
+    SELECT id, filename, mime_type, content_hash, page_count, chunk_count, created_at
+    FROM documents
+    WHERE content_hash = $1
+    LIMIT 1;
   `;
-  const result = await query(sql, [filename, mimeType, pageCount, chunkCount]);
-  return result.rows[0];
+  const result = await query(sql, [contentHash]);
+  return result.rows[0] || null;
 }
 
 /**
- * Inserts all chunks for a document in batched multi-row inserts inside a single transaction.
+ * Inserts a document metadata row and returns the created record.
+ */
+export async function insertDocument({
+  filename,
+  mimeType,
+  contentHash = null,
+  pageCount = 0,
+  chunkCount = 0,
+}) {
+  const sql = `
+    INSERT INTO documents (filename, mime_type, content_hash, page_count, chunk_count)
+    VALUES ($1, $2, $3, $4, $5)
+    RETURNING id, filename, mime_type, content_hash, page_count, chunk_count, created_at;
+  `;
+  const result = await query(sql, [filename, mimeType, contentHash, pageCount, chunkCount]);
+  return result.rows[0];
+}
+
+async function insertChunksWithClient(client, documentId, chunks) {
+  let inserted = 0;
+  for (let i = 0; i < chunks.length; i += INSERT_BATCH_SIZE) {
+    const batch = chunks.slice(i, i + INSERT_BATCH_SIZE);
+    const values = [];
+    const placeholders = [];
+
+    batch.forEach((chunk, idx) => {
+      const base = idx * 5;
+      placeholders.push(
+        `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}::vector)`
+      );
+      values.push(
+        documentId,
+        chunk.chunkIndex,
+        chunk.pageNumber,
+        chunk.content,
+        toVectorLiteral(chunk.embedding)
+      );
+    });
+
+    const sql = `
+      INSERT INTO chunks (document_id, chunk_index, page_number, content, embedding)
+      VALUES ${placeholders.join(", ")};
+    `;
+    await client.query(sql, values);
+    inserted += batch.length;
+  }
+  return inserted;
+}
+
+/**
+ * Inserts all chunks for an existing document inside a transaction.
  */
 export async function insertChunks(documentId, chunks) {
   if (!chunks?.length) return 0;
@@ -34,37 +85,43 @@ export async function insertChunks(documentId, chunks) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-
-    let inserted = 0;
-    for (let i = 0; i < chunks.length; i += INSERT_BATCH_SIZE) {
-      const batch = chunks.slice(i, i + INSERT_BATCH_SIZE);
-      const values = [];
-      const placeholders = [];
-
-      batch.forEach((chunk, idx) => {
-        const base = idx * 5;
-        placeholders.push(
-          `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5}::vector)`
-        );
-        values.push(
-          documentId,
-          chunk.chunkIndex,
-          chunk.pageNumber,
-          chunk.content,
-          toVectorLiteral(chunk.embedding)
-        );
-      });
-
-      const sql = `
-        INSERT INTO chunks (document_id, chunk_index, page_number, content, embedding)
-        VALUES ${placeholders.join(", ")};
-      `;
-      await client.query(sql, values);
-      inserted += batch.length;
-    }
-
+    const inserted = await insertChunksWithClient(client, documentId, chunks);
     await client.query("COMMIT");
     return inserted;
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+/**
+ * Atomically inserts a document and all of its embedded chunks in a single transaction.
+ * If any chunk insert fails, the document row is rolled back too.
+ */
+export async function saveDocumentWithChunks(docData, chunks) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+
+    const docSql = `
+      INSERT INTO documents (filename, mime_type, content_hash, page_count, chunk_count)
+      VALUES ($1, $2, $3, $4, $5)
+      RETURNING id, filename, mime_type, content_hash, page_count, chunk_count, created_at;
+    `;
+    const docRes = await client.query(docSql, [
+      docData.filename,
+      docData.mimeType,
+      docData.contentHash,
+      docData.pageCount,
+      docData.chunkCount,
+    ]);
+    const document = docRes.rows[0];
+
+    await insertChunksWithClient(client, document.id, chunks);
+    await client.query("COMMIT");
+    return document;
   } catch (err) {
     await client.query("ROLLBACK");
     throw err;

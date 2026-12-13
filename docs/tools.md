@@ -13,12 +13,12 @@ This reference lists the core tools, platforms, and libraries used across the pr
 
 ## Backend
 - **Express:** Handles HTTP routing, request parsing, and JSON responses for the REST API.
-- **Multer (planned in Phase 4):** Receives uploaded PDF, TXT, and DOCX files via `multipart/form-data` requests.
+- **Multer (Added in Phase 4):** Receives uploaded PDF, TXT, and DOCX files in memory (`memoryStorage`) via `multipart/form-data` requests without writing temp files to disk.
 - **CORS (planned when connecting client & server):** Allows the Vite frontend origin to call the Express API during development and deployment.
 
-## Document Parsing (Added in Phase 2 / Planned in Phase 4)
+## Document Parsing (Added in Phases 2 & 4)
 - **pdfjs-dist:** Extracts text reliably page by page from PDF files using Mozilla's PDF.js engine (`pdfjs-dist/legacy/build/pdf.mjs`) so citations map accurately to page numbers.
-- **mammoth (planned in Phase 4):** Extracts clean text from uploaded `.docx` Word documents.
+- **mammoth (Added in Phase 4):** Extracts clean raw text from uploaded `.docx` Word documents.
 
 ## Database & Vector Search (Added in Phase 3)
 - **PostgreSQL:** Stores document metadata, text chunks, and vector embeddings reliably in a relational database.

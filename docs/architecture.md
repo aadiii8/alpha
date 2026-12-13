@@ -4,22 +4,24 @@ This document defines the planned architecture, data flow, database schema, and 
 
 ---
 
-## 1. Ingestion Pipeline
+## 1. Ingestion Pipeline (Implemented in Phase 4)
 
 ```mermaid
 flowchart LR
-    A["1. Upload File (PDF / TXT / DOCX)"] --> B["2. Extract Text + Page Numbers"]
-    B --> C["3. Split into Overlapping Chunks"]
-    C --> D["4. Generate Embeddings (Gemini API)"]
-    D --> E["5. Store Document & Vectors in PostgreSQL (pgvector)"]
+    A["1. Upload File (PDF / TXT / DOCX, <= 10 MB)"] --> B["2. SHA-256 Duplicate Check"]
+    B --> C["3. Parse Text + Page / Virtual Page Numbers"]
+    C --> D["4. Split into Overlapping Chunks"]
+    D --> E["5. Generate 768-d Embeddings (Gemini API)"]
+    E --> F["6. Save Document + Chunks in One DB Transaction"]
 ```
 
 ### Plain-Language Explanation
-1. **Upload File:** The user selects a PDF, TXT, or DOCX file in the frontend and sends it to the backend upload endpoint.
-2. **Extract Text + Page Numbers:** The parser reads raw text from the file while keeping track of which page each piece of text came from (for TXT/DOCX without fixed pages, logical page/section numbers are assigned).
-3. **Split into Overlapping Chunks:** Long text is broken into smaller pieces (chunks) with slight overlap between neighbors so sentences or ideas split across boundaries are not lost. Each chunk keeps its source `page_number` and `chunk_index`.
-4. **Generate Embeddings:** Each chunk's text is converted into a numeric vector (embedding) that captures its semantic meaning using the embedding provider interface.
-5. **Store in PostgreSQL (`pgvector`):** File metadata is saved in the `documents` table, and every chunk's text, metadata, and embedding vector are saved in the `chunks` table.
+1. **Upload File:** `POST /api/documents` receives a `PDF`, `TXT`, or `DOCX` file in memory via `multer` (max `10 MB`; PDFs capped at `150` pages).
+2. **Duplicate Check:** `ingestDocument()` hashes the file buffer with SHA-256 and checks `documents.content_hash`, returning `409 Conflict` with the existing document ID if already uploaded.
+3. **Extract Text + Page Numbers:** `parseDocument()` reads per-page text for PDFs via `pdfjs-dist`, or splits raw text (`.txt` / `mammoth` `.docx`) into ~`3000`-character virtual pages on paragraph boundaries so citations always have a page number.
+4. **Split into Overlapping Chunks:** `chunkPages()` splits each page independently (~`800` chars, `120` overlap) without crossing page boundaries.
+5. **Generate Embeddings:** `embedDocuments()` calls `gemini-embedding-001` (`768` dims, `RETRIEVAL_DOCUMENT`) in batches of `25` with rate-limit retry and logs progress (`embedded X/Y chunks`).
+6. **Store Atomically in PostgreSQL (`pgvector`):** `saveDocumentWithChunks()` inserts the `documents` row and all `chunks` rows in a single `BEGIN`/`COMMIT` transaction—so if parsing or embedding fails, nothing is left half-saved in the database.
 
 ---
 
@@ -58,6 +60,7 @@ Stores one row per uploaded file.
 | `id` | `BIGSERIAL` | Primary key |
 | `filename` | `TEXT` | Original uploaded file name (`NOT NULL`) |
 | `mime_type` | `TEXT` | MIME type such as `application/pdf`, `text/plain` (`NOT NULL`) |
+| `content_hash` | `TEXT` | SHA-256 hash of file content with unique partial index `idx_documents_content_hash` |
 | `page_count` | `INTEGER` | Total pages/sections extracted (`NOT NULL DEFAULT 0`) |
 | `chunk_count` | `INTEGER` | Total chunks stored for this document (`NOT NULL DEFAULT 0`) |
 | `created_at` | `TIMESTAMPTZ` | Defaults to `NOW()` (`NOT NULL`) |
@@ -83,13 +86,13 @@ Stores text segments, metadata, and their embedding vectors linked to a parent d
 
 ---
 
-## 4. REST API Endpoints (Phase 3 Active + Planned)
+## 4. REST API Endpoints (Phase 4 Active + Planned)
 
 | Method | Path | Request | Response |
 | --- | --- | --- | --- |
 | `GET` | `/health` | None | `200 OK` `{ "status": "ok" }` *(active)* |
 | `GET` | `/health/db` | None | `200 OK` `{ "status": "ok", "db": "connected", "pgvector": true }` *(active)* |
-| `POST` | `/api/documents` | `multipart/form-data` with `file` (PDF/TXT/DOCX) | `201 Created` `{ "document": { "id", "filename", "mimeType", "pageCount", "chunkCount", "createdAt" } }` *(planned)* |
-| `GET` | `/api/documents` | None | `200 OK` `{ "documents": [ { "id", "filename", "mimeType", "pageCount", "chunkCount", "createdAt" } ] }` *(planned)* |
-| `DELETE` | `/api/documents/:id` | Path param `id` | `200 OK` `{ "deleted": true, "id": 1 }` *(planned)* |
+| `POST` | `/api/documents` | `multipart/form-data` with `file` (PDF/TXT/DOCX, max 10 MB, max 150 PDF pages) | `201 Created` `{ "document": { "id", "filename", "mime_type", "content_hash", "page_count", "chunk_count", "created_at" } }` *(active; `409` duplicate, `400`/`413`/`415`/`422` validation)* |
+| `GET` | `/api/documents` | None | `200 OK` `{ "documents": [ { "id", "filename", "mime_type", "page_count", "chunk_count", "created_at" } ] }` *(active)* |
+| `DELETE` | `/api/documents/:id` | Path param `id` | `200 OK` `{ "deleted": true, "id": 1 }` (`404` if missing; cascades chunks) *(active)* |
 | `POST` | `/api/chat` | JSON `{ "question": "...", "documentIds": [1, 2] }` (`documentIds` optional) | `200 OK` `{ "answer": "...", "found": true, "sources": [ { "documentId", "filename", "pageNumber", "similarity", "snippet" } ] }` *(planned)* |

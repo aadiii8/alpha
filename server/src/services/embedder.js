@@ -56,6 +56,7 @@ export async function embedDocuments(texts) {
     const batch = texts.slice(i, i + BATCH_SIZE);
     const batchVectors = await geminiEmbedder.embedBatch(batch, "RETRIEVAL_DOCUMENT");
     vectors.push(...batchVectors);
+    console.log(`embedded ${vectors.length}/${texts.length} chunks`);
 
     // Pause briefly between batches so free-tier RPM/TPM limits are respected.
     if (i + BATCH_SIZE < texts.length) {

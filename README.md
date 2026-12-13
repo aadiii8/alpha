@@ -97,6 +97,15 @@ npm run dev
 - Server runs on `http://localhost:5000`
 - `GET /health` -> `{"status":"ok"}`
 - `GET /health/db` -> `{"status":"ok","db":"connected","pgvector":true}`
+- `POST /api/documents` -> Upload PDF, TXT, or DOCX (`multipart/form-data`, field `file`, max `10 MB`, max `150` PDF pages)
+- `GET /api/documents` -> List uploaded documents (newest first)
+- `DELETE /api/documents/:id` -> Delete a document and cascade-delete its chunks
+
+Optional ingestion test suite (run while the server is running):
+```bash
+cd server
+npm run test:ingest
+```
 
 ### Start the Frontend Client
 ```bash
@@ -118,7 +127,7 @@ node poc/run.js path/to/file.pdf "Your question here"
 - [x] **Phase 1:** Planning, architecture, repo setup
 - [x] **Phase 2:** Proof of concept script (1 PDF -> chunk -> embed -> ask -> answer)
 - [x] **Phase 3:** Backend + DB setup (Express, Neon, `pgvector` schema)
-- [ ] **Phase 4:** Ingestion pipeline (upload API, parsing, chunking, embeddings, storage)
+- [x] **Phase 4:** Ingestion pipeline (upload API, parsing, chunking, embeddings, storage)
 - [ ] **Phase 5:** Retrieval (cosine similarity, top-k)
 - [ ] **Phase 6:** Answer generation (prompt, LLM call, citations, "not found" handling)
 - [ ] **Phase 7:** Frontend (chat UI, upload panel, document list)
