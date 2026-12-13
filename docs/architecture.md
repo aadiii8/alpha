@@ -46,45 +46,50 @@ flowchart LR
 
 ---
 
-## 3. Planned Database Schema (Design Only — No Migration Yet)
+## 3. Database Schema (Implemented in Phase 3)
 
-We will use PostgreSQL with the `pgvector` extension enabled (`CREATE EXTENSION IF NOT EXISTS vector;`).
+Defined in [schema.sql](file:///D:/vibecoding/alpha/server/src/db/schema.sql) and applied via `npm run db:migrate`. Uses PostgreSQL with the `pgvector` extension enabled (`CREATE EXTENSION IF NOT EXISTS vector;`).
 
 ### `documents` Table
 Stores one row per uploaded file.
 
 | Column | Type | Constraints / Notes |
 | --- | --- | --- |
-| `id` | `SERIAL` | Primary key |
+| `id` | `BIGSERIAL` | Primary key |
 | `filename` | `TEXT` | Original uploaded file name (`NOT NULL`) |
-| `file_type` | `TEXT` | `'pdf'`, `'txt'`, or `'docx'` (`NOT NULL`) |
-| `file_size` | `INTEGER` | File size in bytes |
-| `page_count` | `INTEGER` | Total pages/sections extracted |
-| `created_at` | `TIMESTAMPTZ` | Defaults to `NOW()` |
+| `mime_type` | `TEXT` | MIME type such as `application/pdf`, `text/plain` (`NOT NULL`) |
+| `page_count` | `INTEGER` | Total pages/sections extracted (`NOT NULL DEFAULT 0`) |
+| `chunk_count` | `INTEGER` | Total chunks stored for this document (`NOT NULL DEFAULT 0`) |
+| `created_at` | `TIMESTAMPTZ` | Defaults to `NOW()` (`NOT NULL`) |
 
 ### `chunks` Table
 Stores text segments, metadata, and their embedding vectors linked to a parent document.
 
 | Column | Type | Constraints / Notes |
 | --- | --- | --- |
-| `id` | `SERIAL` | Primary key |
-| `document_id` | `INTEGER` | Foreign key -> `documents(id)` `ON DELETE CASCADE` |
+| `id` | `BIGSERIAL` | Primary key |
+| `document_id` | `BIGINT` | Foreign key -> `documents(id)` `ON DELETE CASCADE` (`NOT NULL`) |
 | `chunk_index` | `INTEGER` | Zero-based order of the chunk within the document (`NOT NULL`) |
 | `page_number` | `INTEGER` | Source page number for citations (`NOT NULL DEFAULT 1`) |
 | `content` | `TEXT` | Raw text content of the chunk (`NOT NULL`) |
-| `embedding` | `VECTOR(768)` | Embedding vector (`768` dims, or matching chosen Gemini embedding output dimension) |
-| `created_at` | `TIMESTAMPTZ` | Defaults to `NOW()` |
+| `embedding` | `VECTOR(768)` | 768-dimensional embedding vector (`NOT NULL`) |
+| `created_at` | `TIMESTAMPTZ` | Defaults to `NOW()` (`NOT NULL`) |
 
-> **Planned Index:** An HNSW or IVFFlat cosine similarity index (`vector_cosine_ops`) on `chunks(embedding)` for fast top-k retrieval.
+### Indexes & Why HNSW + Cosine Distance (`<=>`)
+- **`idx_chunks_document_id` (B-tree on `chunks(document_id)`):** Speeds up filtering queries to specific documents and accelerates `ON DELETE CASCADE` when a document is deleted.
+- **`idx_chunks_embedding_hnsw` (HNSW with `vector_cosine_ops`):**
+  - **Why Cosine Distance (`<=>`):** Text embeddings capture semantic direction rather than raw magnitude. Cosine similarity (`1 - cosine_distance`) compares the angle between vectors, so short and long chunks remain directly comparable.
+  - **Why HNSW:** Hierarchical Navigable Small World (HNSW) builds a multi-layer proximity graph that finds approximate nearest neighbors in sub-linear time without needing a separate training step (unlike IVFFlat), and can be created on an empty table during initial migration.
 
 ---
 
-## 4. Planned REST API Endpoints
+## 4. REST API Endpoints (Phase 3 Active + Planned)
 
 | Method | Path | Request | Response |
 | --- | --- | --- | --- |
-| `GET` | `/health` | None | `200 OK` `{ "status": "ok" }` |
-| `POST` | `/api/documents` | `multipart/form-data` with `file` (PDF/TXT/DOCX) | `201 Created` `{ "document": { "id", "filename", "fileType", "pageCount", "chunkCount", "createdAt" } }` |
-| `GET` | `/api/documents` | None | `200 OK` `{ "documents": [ { "id", "filename", "fileType", "pageCount", "createdAt" } ] }` |
-| `DELETE` | `/api/documents/:id` | Path param `id` | `200 OK` `{ "deleted": true, "id": 1 }` |
-| `POST` | `/api/chat` | JSON `{ "question": "...", "documentIds": [1, 2] }` (`documentIds` optional) | `200 OK` `{ "answer": "...", "found": true, "sources": [ { "documentId", "filename", "pageNumber", "score", "snippet" } ] }` |
+| `GET` | `/health` | None | `200 OK` `{ "status": "ok" }` *(active)* |
+| `GET` | `/health/db` | None | `200 OK` `{ "status": "ok", "db": "connected", "pgvector": true }` *(active)* |
+| `POST` | `/api/documents` | `multipart/form-data` with `file` (PDF/TXT/DOCX) | `201 Created` `{ "document": { "id", "filename", "mimeType", "pageCount", "chunkCount", "createdAt" } }` *(planned)* |
+| `GET` | `/api/documents` | None | `200 OK` `{ "documents": [ { "id", "filename", "mimeType", "pageCount", "chunkCount", "createdAt" } ] }` *(planned)* |
+| `DELETE` | `/api/documents/:id` | Path param `id` | `200 OK` `{ "deleted": true, "id": 1 }` *(planned)* |
+| `POST` | `/api/chat` | JSON `{ "question": "...", "documentIds": [1, 2] }` (`documentIds` optional) | `200 OK` `{ "answer": "...", "found": true, "sources": [ { "documentId", "filename", "pageNumber", "similarity", "snippet" } ] }` *(planned)* |

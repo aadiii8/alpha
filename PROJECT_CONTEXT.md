@@ -55,12 +55,14 @@ D:\vibecoding\alpha\
 │   ├── package.json
 │   └── vite.config.js
 ├── server/                  # Node.js + Express backend (ES modules)
+│   ├── scripts/             # Verification scripts (e.g. db-smoke.js)
 │   ├── src/
-│   │   ├── config/          # Environment & provider configuration
-│   │   ├── db/              # Database client & schema/queries
+│   │   ├── config/          # Environment validation & AI provider configuration
+│   │   ├── db/              # pg Pool, schema.sql, migrate.js, and plain-SQL queries.js
 │   │   ├── routes/          # Express route handlers
 │   │   ├── services/        # Core RAG modules (parser, chunker, embedder, retriever, llm)
-│   │   └── index.js         # Express app entry point
+│   │   ├── app.js           # Express app setup, routes, and error middleware
+│   │   └── index.js         # Server listener and graceful pool shutdown
 │   ├── .env.example
 │   └── package.json
 ├── docs/
@@ -81,6 +83,7 @@ D:\vibecoding\alpha\
 4. **No over-engineering:** Do not add frameworks, auth, background queues, or extra libraries unless a phase explicitly requires them and they are approved.
 5. **Swappable AI providers:** Keep Gemini-specific API calls behind a small interface in `embedder.js` and `llm.js` so another provider (like Ollama) can replace it without touching routes or retrieval logic.
 6. **Strict grounding:** Prompts and retrieval checks must ensure answers come strictly from retrieved chunks, returning a clear "not found" response when context is missing.
+7. **Plain SQL over ORM:** Database access uses `pg` with plain parameterized SQL in `server/src/db/queries.js` and an idempotent `schema.sql` migration, with a single cold-start retry in `pool.js` for Neon free tier.
 
 ---
 
@@ -88,7 +91,7 @@ D:\vibecoding\alpha\
 
 - [x] Phase 1: Planning, architecture, repo setup
 - [x] Phase 2: Proof of concept script (1 PDF -> chunk -> embed -> ask -> answer)
-- [ ] Phase 3: Backend + DB setup (Express, Neon, pgvector schema)
+- [x] Phase 3: Backend + DB setup (Express, Neon, pgvector schema)
 - [ ] Phase 4: Ingestion pipeline (upload API, parsing, chunking, embeddings, storage)
 - [ ] Phase 5: Retrieval (cosine similarity, top-k)
 - [ ] Phase 6: Answer generation (prompt, LLM call, citations, "not found" handling)

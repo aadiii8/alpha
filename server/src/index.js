@@ -1,13 +1,23 @@
-import express from "express";
+import { env } from "./config/env.js";
+import { createApp } from "./app.js";
+import { closePool } from "./db/pool.js";
 
-const app = express();
-const PORT = process.env.PORT || 5000;
+const app = createApp();
 
-// Basic health check so we can verify the server boots cleanly in Phase 1
-app.get("/health", (req, res) => {
-  res.json({ status: "ok" });
+const server = app.listen(env.port, () => {
+  console.log(`Alpha server listening on http://localhost:${env.port}`);
 });
 
-app.listen(PORT, () => {
-  console.log(`Alpha server listening on http://localhost:${PORT}`);
-});
+function shutdown(signal) {
+  console.log(`Received ${signal}, shutting down gracefully...`);
+  server.close(async () => {
+    try {
+      await closePool();
+    } finally {
+      process.exit(0);
+    }
+  });
+}
+
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));

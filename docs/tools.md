@@ -20,11 +20,11 @@ This reference lists the core tools, platforms, and libraries used across the pr
 - **pdfjs-dist:** Extracts text reliably page by page from PDF files using Mozilla's PDF.js engine (`pdfjs-dist/legacy/build/pdf.mjs`) so citations map accurately to page numbers.
 - **mammoth (planned in Phase 4):** Extracts clean text from uploaded `.docx` Word documents.
 
-## Database & Vector Search (Planned in Phase 3)
-- **PostgreSQL:** Stores document metadata, text chunks, and chat records reliably in a relational database.
-- **pgvector:** Adds vector storage and cosine similarity search directly inside PostgreSQL.
-- **Neon:** Hosts our serverless PostgreSQL database with `pgvector` support on a free tier.
-- **pg (`node-postgres`):** Connects our Express backend to PostgreSQL using plain SQL queries.
+## Database & Vector Search (Added in Phase 3)
+- **PostgreSQL:** Stores document metadata, text chunks, and vector embeddings reliably in a relational database.
+- **pgvector:** Adds `VECTOR(768)` storage and HNSW cosine similarity search (`<=>`) directly inside PostgreSQL.
+- **Neon:** Hosts our serverless PostgreSQL database with `pgvector` support on a free tier (connected via direct `DATABASE_URL`).
+- **pg (`node-postgres`):** Connects our Express backend to PostgreSQL using a connection pool and plain parameterized SQL queries without an ORM.
 
 ## AI (Embeddings & LLM, Added in Phase 2)
 - **Google Gen AI SDK (`@google/genai`):** Official JavaScript SDK used behind our provider interfaces (`embedder.js`, `llm.js`) to call Gemini models.
