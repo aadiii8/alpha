@@ -1,0 +1,98 @@
+# Alpha — Project Context
+
+> **Important:** Every future phase MUST start by reading this file (`PROJECT_CONTEXT.md`) to stay aligned on scope, architecture, coding conventions, and current progress.
+
+**Project Path:** `D:\vibecoding\alpha`
+
+---
+
+## 1. Project Goal
+
+**Alpha** is a college minor project (3rd-year B.Tech AI & ML): a **Retrieval-Augmented Generation (RAG) Knowledge Assistant**.
+
+- Users upload documents (**PDF**, **TXT**, **DOCX**) and ask questions in a chat interface.
+- Alpha answers **only** from the uploaded documents and provides **source citations** (`file name` + `page number`).
+- If the answer is not present in the uploaded documents, Alpha explicitly states that it cannot find the answer in the provided files instead of guessing or hallucinating.
+- Every part of the codebase must remain clean, simple, and easy to explain during a college viva.
+
+---
+
+## 2. Tech Stack (Fixed)
+
+- **Frontend:** React (Vite) + Tailwind CSS
+- **Backend:** Node.js + Express (plain JavaScript, ES modules)
+- **Database:** PostgreSQL with `pgvector` (Neon free tier)
+- **Embeddings & LLM:** Gemini API (free tier), wrapped behind a small provider interface so it can be swapped for Ollama or another provider later
+- **No LangChain:** Chunking, retrieval, and prompt construction are written from scratch for clarity and full control.
+
+---
+
+## 3. The 10 Phases
+
+1. **Phase 1:** Planning, architecture, repo setup *(current phase)*
+2. **Phase 2:** Proof of concept script (1 PDF -> chunk -> embed -> ask -> answer)
+3. **Phase 3:** Backend + DB setup (Express, Neon, `pgvector` schema)
+4. **Phase 4:** Ingestion pipeline (upload API, parsing, chunking, embeddings, storage)
+5. **Phase 5:** Retrieval (cosine similarity, top-k)
+6. **Phase 6:** Answer generation (prompt, LLM call, citations, "not found" handling)
+7. **Phase 7:** Frontend (chat UI, upload panel, document list)
+8. **Phase 8:** Advanced features (streaming, source chips, multi-doc, chat history)
+9. **Phase 9:** Testing and evaluation (test question set, chunk size comparison)
+10. **Phase 10:** Deployment and documentation
+
+---
+
+## 4. Folder Structure
+
+```text
+D:\vibecoding\alpha\
+├── client/                  # Vite + React + Tailwind CSS frontend
+│   ├── src/
+│   │   ├── App.jsx
+│   │   ├── index.css
+│   │   └── main.jsx
+│   ├── index.html
+│   ├── package.json
+│   └── vite.config.js
+├── server/                  # Node.js + Express backend (ES modules)
+│   ├── src/
+│   │   ├── config/          # Environment & provider configuration
+│   │   ├── db/              # Database client & schema/queries
+│   │   ├── routes/          # Express route handlers
+│   │   ├── services/        # Core RAG modules (parser, chunker, embedder, retriever, llm)
+│   │   └── index.js         # Express app entry point
+│   ├── .env.example
+│   └── package.json
+├── docs/
+│   ├── architecture.md      # Diagrams, DB design, and planned API endpoints
+│   └── tools.md             # Tools & libraries with one-line justifications
+├── .gitignore
+├── PROJECT_CONTEXT.md
+└── README.md
+```
+
+---
+
+## 5. Coding Rules
+
+1. **Simple, readable JavaScript:** Use plain ES modules (`import`/`export`) without TypeScript or unnecessary abstractions.
+2. **Small, single-purpose functions:** Keep functions short with shallow nesting and early returns so each step is easy to trace in a viva.
+3. **Comment the "why", not the "what":** Write brief comments explaining non-obvious design decisions (e.g., why a chunk overlap or similarity threshold is chosen).
+4. **No over-engineering:** Do not add frameworks, auth, background queues, or extra libraries unless a phase explicitly requires them and they are approved.
+5. **Swappable AI providers:** Keep Gemini-specific API calls behind a small interface in `embedder.js` and `llm.js` so another provider (like Ollama) can replace it without touching routes or retrieval logic.
+6. **Strict grounding:** Prompts and retrieval checks must ensure answers come strictly from retrieved chunks, returning a clear "not found" response when context is missing.
+
+---
+
+## 6. Progress
+
+- [x] Phase 1: Planning, architecture, repo setup
+- [ ] Phase 2: Proof of concept script (1 PDF -> chunk -> embed -> ask -> answer)
+- [ ] Phase 3: Backend + DB setup (Express, Neon, pgvector schema)
+- [ ] Phase 4: Ingestion pipeline (upload API, parsing, chunking, embeddings, storage)
+- [ ] Phase 5: Retrieval (cosine similarity, top-k)
+- [ ] Phase 6: Answer generation (prompt, LLM call, citations, "not found" handling)
+- [ ] Phase 7: Frontend (chat UI, upload panel, document list)
+- [ ] Phase 8: Advanced features (streaming, source chips, multi-doc, chat history)
+- [ ] Phase 9: Testing and evaluation (test question set, chunk size comparison)
+- [ ] Phase 10: Deployment and documentation
