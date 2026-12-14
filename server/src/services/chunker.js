@@ -1,6 +1,16 @@
 const DEFAULT_CHUNK_SIZE = 800;
 const DEFAULT_OVERLAP = 120;
 
+function getConfiguredChunkSize() {
+  const raw = Number(process.env.CHUNK_SIZE);
+  return Number.isInteger(raw) && raw >= 100 ? raw : DEFAULT_CHUNK_SIZE;
+}
+
+function getConfiguredOverlap() {
+  const raw = Number(process.env.CHUNK_OVERLAP);
+  return Number.isInteger(raw) && raw >= 0 ? raw : DEFAULT_OVERLAP;
+}
+
 /**
  * Finds the best natural break point before maxEnd so we avoid cutting sentences in half.
  */
@@ -71,8 +81,8 @@ function splitPageText(text, chunkSize, overlap) {
  * Returns [{ text, pageNumber, chunkIndex }].
  */
 export function chunkPages(pages, options = {}) {
-  const chunkSize = options.chunkSize ?? DEFAULT_CHUNK_SIZE;
-  const overlap = options.overlap ?? DEFAULT_OVERLAP;
+  const chunkSize = options.chunkSize ?? getConfiguredChunkSize();
+  const overlap = options.overlap ?? getConfiguredOverlap();
 
   const chunks = [];
   let chunkIndex = 0;

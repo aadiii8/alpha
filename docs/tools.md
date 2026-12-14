@@ -35,6 +35,7 @@ This reference lists the core tools, platforms, and libraries used across the pr
 - **`gemini-embedding-001`:** Free-tier Gemini text embedding model supporting `768`-dimensional output and `RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY` task types.
 - **`gemini-3.5-flash-lite`:** Fast free-tier Gemini text generation model (called with `MINIMAL` thinking level, low temperature `0.2`, and a `60s` timeout for snappy grounded Q&A; swappable via `LLM_MODEL` in `.env`, e.g., to `gemini-4-hydrogen`).
 
-## Development & Version Control
+## Development, Testing & Evaluation
 - **Git:** Tracks code changes cleanly across all 10 project phases.
-- **npm:** Installs and manages frontend and backend dependencies and runs project scripts.
+- **npm:** Installs and manages frontend and backend dependencies and runs project scripts (`db:migrate`, `db:smoke`, `test:ingest`, `test:chat`, `test:stream`, `test:edge`, `eval:retrieval`, `eval:answers`).
+- **Custom RAG Evaluation Scripts (Added in Phase 9):** Standalone plain-JS scripts in `server/scripts/` (`eval-retrieval.js`, `eval-answers.js`, `edge-tests.js`) that measure `Hit@k`, `MRR`, similarity threshold curves, LLM-as-judge groundedness, TTFT latency, and adversarial edge cases without third-party evaluation frameworks.

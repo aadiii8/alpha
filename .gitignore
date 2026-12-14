@@ -20,3 +20,6 @@ Thumbs.db
 
 # POC embedding cache
 poc/.cache/
+
+# Phase 9 evaluation embedding cache
+eval/.cache/

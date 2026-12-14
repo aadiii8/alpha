@@ -11,7 +11,10 @@
     "db:smoke": "node --env-file-if-exists=.env scripts/db-smoke.js",
     "test:ingest": "node --env-file-if-exists=.env scripts/ingest-test.js",
     "test:chat": "node --env-file-if-exists=.env scripts/chat-test.js",
-    "test:stream": "node --env-file-if-exists=.env scripts/stream-test.js"
+    "test:stream": "node --env-file-if-exists=.env scripts/stream-test.js",
+    "eval:retrieval": "node --env-file-if-exists=.env scripts/eval-retrieval.js",
+    "eval:answers": "node --env-file-if-exists=.env scripts/eval-answers.js",
+    "test:edge": "node --env-file-if-exists=.env scripts/edge-tests.js"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",

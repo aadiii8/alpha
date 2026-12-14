@@ -114,12 +114,15 @@ npm run dev
 - `POST /api/chat/stream` -> Stream answers via Server-Sent Events (`sources`, `token`, `done`) and save to conversation history
 - `GET/POST/PATCH/DELETE /api/conversations` -> List, create, load (`:id`), rename, and delete persistent chats
 
-Optional test suites (run while the server is running):
+Optional test and evaluation suites (run while the server is running, except `eval:retrieval` which runs standalone from cache):
 ```bash
 cd server
 npm run test:ingest
 npm run test:chat
 npm run test:stream
+npm run test:edge       # ~9 live embedding calls (Phase 9 edge-case tests)
+npm run eval:retrieval  # 0 live calls once cached (Experiments A & B)
+npm run eval:answers    # Resumable Experiment C (~40 query embeddings if docs cached)
 ```
 
 ### Start the Frontend Client
@@ -181,3 +184,4 @@ node poc/run.js path/to/file.pdf "Your question here"
 - [Phase 2 POC Test Results](docs/phase2-test-results.md)
 - [Phases 5 & 6 Evaluation Results](docs/phase5-6-test-results.md)
 - [Phase 8 Streaming & History Results](docs/phase8-test-results.md)
+- [Phase 9 Retrieval Evaluation Report (WIP)](docs/phase9-evaluation.md)

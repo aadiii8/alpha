@@ -58,7 +58,7 @@ D:\vibecoding\alpha\
 │   ├── package.json
 │   └── vite.config.js       # Proxies /api to http://localhost:5000
 ├── server/                  # Node.js + Express backend (ES modules)
-│   ├── scripts/             # Verification scripts (db-smoke.js, ingest-test.js, chat-test.js, stream-test.js)
+│   ├── scripts/             # Verification & eval scripts (db-smoke, ingest-test, chat-test, stream-test, eval-retrieval, eval-answers, edge-tests)
 │   ├── src/
 │   │   ├── config/          # Environment validation & AI provider configuration
 │   │   ├── db/              # pg Pool, schema.sql, migrate.js, and plain-SQL queries.js
@@ -69,12 +69,16 @@ D:\vibecoding\alpha\
 │   ├── .env.example
 │   └── package.json
 ├── docs/
+│   ├── charts/              # Phase 9 evaluation charts (PNG)
+│   ├── eval-results/        # Raw JSON outputs from Phase 9 experiments
 │   ├── screenshots/         # Phase 7 & 8 UI verification screenshots
 │   ├── architecture.md      # Diagrams, DB schema, and REST API endpoints
-│   ├── eval-questions.json  # Reusable RAG evaluation question set
+│   ├── eval-questions.json  # Legacy Phase 5-6 evaluation question set
+│   ├── eval-set.json        # Phase 9 36-question multi-document evaluation set
 │   ├── phase2-test-results.md
 │   ├── phase5-6-test-results.md
 │   ├── phase8-test-results.md
+│   ├── phase9-evaluation.md # Phase 9 Experiments A & B report (Experiment C pending)
 │   └── tools.md             # Tools & libraries with one-line justifications
 ├── .gitignore
 ├── PROJECT_CONTEXT.md

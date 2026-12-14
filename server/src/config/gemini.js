@@ -65,6 +65,16 @@ function isRateLimitError(status, message) {
   );
 }
 
+function isDailyQuotaError(message) {
+  const lower = message.toLowerCase();
+  return (
+    lower.includes("perday") ||
+    lower.includes("per day") ||
+    lower.includes("requestsperday") ||
+    lower.includes("embed_content_free_tier_requests")
+  );
+}
+
 function isTimeoutError(err, status, message) {
   if (err?.name === "AbortError" || err?.code === 20 || status === 504) {
     return true;
@@ -93,7 +103,7 @@ function isTransientServiceError(status, message) {
  */
 export async function withGeminiRetry(
   fn,
-  { envVarName, modelName, maxRetries = 4, abortSignal = null } = {}
+  { envVarName, modelName, maxRetries = 5, abortSignal = null } = {}
 ) {
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     if (abortSignal?.aborted) {
@@ -142,6 +152,17 @@ export async function withGeminiRetry(
 
       if (isRateLimitError(status, message) || isTransientServiceError(status, message)) {
         const is429 = isRateLimitError(status, message);
+        if (is429 && isDailyQuotaError(message)) {
+          const retryMatch = message.match(/Please retry in ([^.\n"]+)/i);
+          const retryNote = retryMatch ? ` Retry-After: ${retryMatch[1]}.` : "";
+          const errOut = new Error(
+            `Daily free-tier quota exceeded (1,000 requests/day).${retryNote} Stopping cleanly without retrying.`
+          );
+          errOut.status = 429;
+          errOut.isDailyQuota = true;
+          errOut.expose = true;
+          throw errOut;
+        }
         if (attempt < maxRetries) {
           const delayMs = 2000 * Math.pow(2, attempt);
           console.warn(

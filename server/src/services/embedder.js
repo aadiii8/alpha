@@ -3,6 +3,15 @@ import { getGeminiClient, sleep, withGeminiRetry } from "../config/gemini.js";
 export const EMBEDDING_DIMENSION = 768;
 const BATCH_SIZE = 25;
 const BATCH_DELAY_MS = 300;
+let embeddingRequestCount = 0;
+
+export function getEmbeddingRequestCount() {
+  return embeddingRequestCount;
+}
+
+export function resetEmbeddingRequestCount() {
+  embeddingRequestCount = 0;
+}
 
 function getEmbeddingModel() {
   const model = process.env.EMBEDDING_MODEL?.trim();
@@ -18,15 +27,17 @@ const geminiEmbedder = {
     const model = getEmbeddingModel();
 
     const response = await withGeminiRetry(
-      () =>
-        client.models.embedContent({
+      () => {
+        embeddingRequestCount += texts.length;
+        return client.models.embedContent({
           model,
           contents: texts,
           config: {
             taskType,
             outputDimensionality: EMBEDDING_DIMENSION,
           },
-        }),
+        });
+      },
       { envVarName: "EMBEDDING_MODEL", modelName: model }
     );
 
@@ -48,19 +59,22 @@ export function getEmbeddingConfig() {
 /**
  * Generates 768-dimensional embeddings for document chunks in small rate-limit-friendly batches.
  */
-export async function embedDocuments(texts) {
+export async function embedDocuments(
+  texts,
+  { batchSize = BATCH_SIZE, batchDelayMs = BATCH_DELAY_MS } = {}
+) {
   if (!texts.length) return [];
 
   const vectors = [];
-  for (let i = 0; i < texts.length; i += BATCH_SIZE) {
-    const batch = texts.slice(i, i + BATCH_SIZE);
+  for (let i = 0; i < texts.length; i += batchSize) {
+    const batch = texts.slice(i, i + batchSize);
     const batchVectors = await geminiEmbedder.embedBatch(batch, "RETRIEVAL_DOCUMENT");
     vectors.push(...batchVectors);
     console.log(`embedded ${vectors.length}/${texts.length} chunks`);
 
     // Pause briefly between batches so free-tier RPM/TPM limits are respected.
-    if (i + BATCH_SIZE < texts.length) {
-      await sleep(BATCH_DELAY_MS);
+    if (i + batchSize < texts.length) {
+      await sleep(batchDelayMs);
     }
   }
 

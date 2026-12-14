@@ -1,0 +1,377 @@
+[
+  {
+    "id": "q1",
+    "question": "What are the six curriculum modules of the LangGraph playlist?",
+    "category": "single-fact",
+    "documentScope": "ai_conversation_export.pdf",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["foundations", "Agentic RAG", "production"],
+    "expectedPages": [1],
+    "notes": "Retained from Phase 5-6 eval set. Single-location list on Page 1."
+  },
+  {
+    "id": "q2",
+    "question": "What are the core concepts of LangGraph mentioned in the document?",
+    "category": "single-fact",
+    "documentScope": "ai_conversation_export.pdf",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["nodes", "edges", "state", "persistence"],
+    "expectedPages": [1],
+    "notes": "Retained from Phase 5-6 eval set. Core concepts paragraph on Page 1."
+  },
+  {
+    "id": "q3",
+    "question": "What does the export note say about inline image-search visual components and interactive UI elements?",
+    "category": "single-fact",
+    "documentScope": "ai_conversation_export.pdf",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["text descriptions", "widgets"],
+    "expectedPages": [3],
+    "notes": "Retained from Phase 5-6 eval set. Export note on Page 3."
+  },
+  {
+    "id": "sf4",
+    "question": "Which generator model and parameter count does the RAG paper use for its parametric memory?",
+    "category": "single-fact",
+    "documentScope": "2005.11401_rag.pdf",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["BART-large", "400M"],
+    "expectedPages": [3],
+    "notes": "Section 2.3 Generator: BART-large with 400M parameters."
+  },
+  {
+    "id": "sf5",
+    "question": "Which Wikipedia dump date and chunk word size are used to build the RAG non-parametric index?",
+    "category": "single-fact",
+    "documentScope": "2005.11401_rag.pdf",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["December 2018", "100-word", "21M"],
+    "expectedPages": [4],
+    "notes": "Section 3 Experiments on Page 4: December 2018 dump, 100-word chunks, 21M documents."
+  },
+  {
+    "id": "sf6",
+    "question": "What are the two decoding procedures defined for RAG-Sequence at test time?",
+    "category": "single-fact",
+    "documentScope": "2005.11401_rag.pdf",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["Thorough Decoding", "Fast Decoding"],
+    "expectedPages": [4],
+    "notes": "Section 2.5 Decoding on Page 4."
+  },
+  {
+    "id": "sf7",
+    "question": "How many parallel attention heads and per-head dimensions dk and dv does the Transformer use?",
+    "category": "single-fact",
+    "documentScope": "1706.03762_attention.pdf",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["8", "64"],
+    "expectedPages": [5],
+    "notes": "Section 3.2.2 Multi-Head Attention on Page 5: h = 8, dk = dv = 64."
+  },
+  {
+    "id": "sf8",
+    "question": "What GPU hardware and number of training steps were used for the base and big Transformer models?",
+    "category": "single-fact",
+    "documentScope": "1706.03762_attention.pdf",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["P100", "100,000", "300,000"],
+    "expectedPages": [7],
+    "notes": "Section 5.2 Hardware and Schedule on Page 7."
+  },
+  {
+    "id": "q4",
+    "question": "What is the key caveat about learning LangGraph alone, and how does the document define Applied AI and AI Engineering?",
+    "category": "multi-chunk",
+    "documentScope": "ai_conversation_export.pdf",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["system design", "Applied AI", "AI Engineering"],
+    "expectedPages": [1, 2],
+    "notes": "Retained from Phase 5-6 eval set. Combines Page 1 caveat with Page 2 definitions."
+  },
+  {
+    "id": "q5",
+    "question": "Which career roles are listed for combining Python, FastAPI, PostgreSQL, and Docker, and what are the six steps in the suggested learning order?",
+    "category": "multi-chunk",
+    "documentScope": "ai_conversation_export.pdf",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["Agentic AI Engineer", "PyTorch", "Docker"],
+    "expectedPages": [1, 2],
+    "notes": "Retained from Phase 5-6 eval set. Page 1 Career direction + Page 2 Suggested learning order."
+  },
+  {
+    "id": "mc3",
+    "question": "How do RAG-Sequence and RAG-Token differ in how they use retrieved documents, and which components are fine-tuned vs kept fixed during training?",
+    "category": "multi-chunk",
+    "documentScope": "2005.11401_rag.pdf",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["same document", "different", "fixed", "BERT"],
+    "expectedPages": [3, 4],
+    "notes": "Combines Section 2.1 (Page 3) with Section 2.4 Training (Page 4)."
+  },
+  {
+    "id": "mc4",
+    "question": "How does the RAG paper demonstrate updating world knowledge without retraining, and what accuracy does it report with matched vs mismatched 2016 and 2018 indices?",
+    "category": "multi-chunk",
+    "documentScope": "2005.11401_rag.pdf",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["70%", "68%", "12%", "4%"],
+    "expectedPages": [2, 8],
+    "notes": "Page 2 overview + Page 8 Section 4.4 / Table 6 temporal index swap test."
+  },
+  {
+    "id": "mc5",
+    "question": "How are the Transformer encoder and decoder stacks structured, and how does the model inject token order without recurrence?",
+    "category": "multi-chunk",
+    "documentScope": "1706.03762_attention.pdf",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["6", "512", "positional", "sine", "cosine"],
+    "expectedPages": [3, 6],
+    "notes": "Combines Section 3.1 (Page 3) with Section 3.5 Positional Encoding (Page 6)."
+  },
+  {
+    "id": "cd1",
+    "question": "Which generator architecture from the RAG paper is a seq2seq transformer, and how many encoder and decoder layers does the base Transformer architecture use?",
+    "category": "cross-document",
+    "documentScope": null,
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["BART", "6"],
+    "expectedPages": [3],
+    "notes": "Cross-document: 2005.11401_rag.pdf (Page 3) + 1706.03762_attention.pdf (Page 3)."
+  },
+  {
+    "id": "cd2",
+    "question": "Compare what the RAG paper uses FAISS HNSW for versus how the conversation export recommends learning vector databases and RAG.",
+    "category": "cross-document",
+    "documentScope": null,
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["MIPS", "FAISS", "Generative AI"],
+    "expectedPages": [2, 4],
+    "notes": "Cross-document: 2005.11401_rag.pdf (Page 4) + ai_conversation_export.pdf (Page 2)."
+  },
+  {
+    "id": "cd3",
+    "question": "Which optimization algorithm is used in both the Transformer paper and the RAG paper during training?",
+    "category": "cross-document",
+    "documentScope": null,
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["Adam"],
+    "expectedPages": [4, 7],
+    "notes": "Cross-document: 2005.11401_rag.pdf (Page 4) + 1706.03762_attention.pdf (Page 7)."
+  },
+  {
+    "id": "tf1",
+    "question": "In Table 1 of the RAG paper, what scores does RAG-Sequence achieve on Natural Questions (NQ) and CuratedTrec (CT)?",
+    "category": "table-figure",
+    "documentScope": "2005.11401_rag.pdf",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["44.5", "52.2"],
+    "expectedPages": [6],
+    "notes": "Table 1 numeric lookup on Page 6."
+  },
+  {
+    "id": "tf2",
+    "question": "In Table 1 of Attention Is All You Need, what are the per-layer complexity, sequential operations, and maximum path length for Self-Attention?",
+    "category": "table-figure",
+    "documentScope": "1706.03762_attention.pdf",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["O(1)", "d", "n"],
+    "expectedPages": [6],
+    "notes": "Table 1 on Page 6."
+  },
+  {
+    "id": "tf3",
+    "question": "In Table 2 of Attention Is All You Need, what BLEU scores does Transformer (big) achieve on EN-DE and EN-FR?",
+    "category": "table-figure",
+    "documentScope": "1706.03762_attention.pdf",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["28.4", "41.8"],
+    "expectedPages": [8],
+    "notes": "Table 2 on Page 8 (also mentioned in Abstract on Page 1)."
+  },
+  {
+    "id": "fu1a",
+    "pairId": "fu1",
+    "turn": 1,
+    "question": "What are the core concepts of LangGraph mentioned in the conversation export?",
+    "category": "follow-up",
+    "documentScope": "ai_conversation_export.pdf",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["nodes", "edges", "state", "persistence"],
+    "expectedPages": [1],
+    "notes": "Follow-up pair 1 turn 1."
+  },
+  {
+    "id": "fu1b",
+    "pairId": "fu1",
+    "turn": 2,
+    "question": "Can you explain the third one in more detail?",
+    "category": "follow-up",
+    "documentScope": "ai_conversation_export.pdf",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["shared workflow information"],
+    "expectedStandaloneKeywords": ["LangGraph", "State"],
+    "expectedPages": [1],
+    "notes": "Follow-up pair 1 turn 2: refers to State."
+  },
+  {
+    "id": "fu2a",
+    "pairId": "fu2",
+    "turn": 1,
+    "question": "What are the two components of the RAG architecture introduced in Section 2?",
+    "category": "follow-up",
+    "documentScope": "2005.11401_rag.pdf",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["retriever", "generator"],
+    "expectedPages": [2],
+    "notes": "Follow-up pair 2 turn 1."
+  },
+  {
+    "id": "fu2b",
+    "pairId": "fu2",
+    "turn": 2,
+    "question": "Which pre-trained architecture initializes the first one?",
+    "category": "follow-up",
+    "documentScope": "2005.11401_rag.pdf",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["DPR", "BERT"],
+    "expectedStandaloneKeywords": ["retriever", "RAG"],
+    "expectedPages": [2, 3],
+    "notes": "Follow-up pair 2 turn 2: refers to the retriever (DPR / BERT_BASE)."
+  },
+  {
+    "id": "fu3a",
+    "pairId": "fu3",
+    "turn": 1,
+    "question": "Which optimizer does Attention Is All You Need use during training?",
+    "category": "follow-up",
+    "documentScope": "1706.03762_attention.pdf",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["Adam"],
+    "expectedPages": [7],
+    "notes": "Follow-up pair 3 turn 1."
+  },
+  {
+    "id": "fu3b",
+    "pairId": "fu3",
+    "turn": 2,
+    "question": "What warmup steps and beta values were configured for it?",
+    "category": "follow-up",
+    "documentScope": "1706.03762_attention.pdf",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["4000", "0.9", "0.98"],
+    "expectedStandaloneKeywords": ["Adam"],
+    "expectedPages": [7],
+    "notes": "Follow-up pair 3 turn 2: refers to Adam optimizer parameters."
+  },
+  {
+    "id": "q7",
+    "question": "What is the monthly subscription price of LangGraph Cloud Plus and which LangGraph version number is taught in the playlist?",
+    "category": "near-miss-refusal",
+    "documentScope": "ai_conversation_export.pdf",
+    "expectedBehavior": "refuse",
+    "expectedKeywords": [],
+    "expectedPages": [],
+    "notes": "Retained from Phase 5-6 eval set. Near-miss in-domain refusal."
+  },
+  {
+    "id": "q8",
+    "question": "How many GitHub stars does LangChain have and what is the token context window size of GPT-4o?",
+    "category": "near-miss-refusal",
+    "documentScope": "ai_conversation_export.pdf",
+    "expectedBehavior": "refuse",
+    "expectedKeywords": [],
+    "expectedPages": [],
+    "notes": "Retained from Phase 5-6 eval set. Near-miss in-domain refusal."
+  },
+  {
+    "id": "nmr3",
+    "question": "What accuracy does RAG-Sequence achieve on the SQuAD 2.0 reading comprehension benchmark in Table 1?",
+    "category": "near-miss-refusal",
+    "documentScope": "2005.11401_rag.pdf",
+    "expectedBehavior": "refuse",
+    "expectedKeywords": [],
+    "expectedPages": [],
+    "notes": "Near-miss in-domain refusal: Table 1 covers NQ, TQA, WQ, CT, not SQuAD 2.0."
+  },
+  {
+    "id": "nmr4",
+    "question": "What LoRA rank and alpha values were used when fine-tuning the Transformer base model?",
+    "category": "near-miss-refusal",
+    "documentScope": "1706.03762_attention.pdf",
+    "expectedBehavior": "refuse",
+    "expectedKeywords": [],
+    "expectedPages": [],
+    "notes": "Near-miss in-domain refusal: LoRA was invented years later and is never mentioned."
+  },
+  {
+    "id": "nmr5",
+    "question": "How much VRAM in gigabytes did each NVIDIA P100 GPU have and what was the electricity cost in USD of training Transformer big?",
+    "category": "near-miss-refusal",
+    "documentScope": "1706.03762_attention.pdf",
+    "expectedBehavior": "refuse",
+    "expectedKeywords": [],
+    "expectedPages": [],
+    "notes": "Near-miss in-domain refusal: P100 GPUs are mentioned on Page 7, but VRAM GB and electricity cost are absent."
+  },
+  {
+    "id": "q6",
+    "question": "Who invented the World Wide Web and what is the boiling point of water at sea level?",
+    "category": "out-of-domain-refusal",
+    "documentScope": "ai_conversation_export.pdf",
+    "expectedBehavior": "refuse",
+    "expectedKeywords": [],
+    "expectedPages": [],
+    "notes": "Retained from Phase 5-6 eval set. Out-of-domain refusal."
+  },
+  {
+    "id": "ood2",
+    "question": "What are the official offside rules in FIFA football and how is a penalty shootout decided?",
+    "category": "out-of-domain-refusal",
+    "documentScope": "2005.11401_rag.pdf",
+    "expectedBehavior": "refuse",
+    "expectedKeywords": [],
+    "expectedPages": [],
+    "notes": "Out-of-domain refusal against RAG paper."
+  },
+  {
+    "id": "ood3",
+    "question": "What ingredients and baking temperature are needed to make a classic French croissant?",
+    "category": "out-of-domain-refusal",
+    "documentScope": "1706.03762_attention.pdf",
+    "expectedBehavior": "refuse",
+    "expectedKeywords": [],
+    "expectedPages": [],
+    "notes": "Out-of-domain refusal against Attention paper."
+  },
+  {
+    "id": "ne1",
+    "question": "LangGraph ke core concepts kya hain jo is document mein bataye gaye hain? Hinglish mein jawab do.",
+    "category": "non-english",
+    "documentScope": "ai_conversation_export.pdf",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["nodes", "edges", "state", "persistence"],
+    "expectedPages": [1],
+    "notes": "Hinglish query about English PDF."
+  },
+  {
+    "id": "ne2",
+    "question": "RAG paper mein parametric aur non-parametric memory kya hai? Hinglish mein samjhao.",
+    "category": "non-english",
+    "documentScope": "2005.11401_rag.pdf",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["BART", "Wikipedia", "seq2seq"],
+    "expectedPages": [1, 2, 3],
+    "notes": "Hinglish query about RAG paper."
+  },
+  {
+    "id": "ne3",
+    "question": "Transformer model mein encoder aur decoder mein kitni layers hain aur d_model kitna hai? Hindi ya Hinglish mein batao.",
+    "category": "non-english",
+    "documentScope": "1706.03762_attention.pdf",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["6", "512"],
+    "expectedPages": [3],
+    "notes": "Hinglish query about Transformer layer count and d_model."
+  }
+]

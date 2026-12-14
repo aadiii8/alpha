@@ -1,0 +1,362 @@
+{
+  "questionCounts": {
+    "standaloneAnswerable": 25,
+    "standaloneRefuse": 8,
+    "totalStandalone": 33
+  },
+  "experimentA": [
+    {
+      "config": "400/60",
+      "chunkSize": 400,
+      "overlap": 60,
+      "totalChunks": 417,
+      "avgChunksPerDoc": 139,
+      "hitAt1": 0.56,
+      "hitAt3": 0.68,
+      "hitAt5": 0.8,
+      "mrr": 0.648
+    },
+    {
+      "config": "800/120",
+      "chunkSize": 800,
+      "overlap": 120,
+      "totalChunks": 200,
+      "avgChunksPerDoc": 66.7,
+      "hitAt1": 0.72,
+      "hitAt3": 0.84,
+      "hitAt5": 0.88,
+      "mrr": 0.7833
+    },
+    {
+      "config": "1200/180",
+      "chunkSize": 1200,
+      "overlap": 180,
+      "totalChunks": 132,
+      "avgChunksPerDoc": 44,
+      "hitAt1": 0.68,
+      "hitAt3": 0.92,
+      "hitAt5": 0.96,
+      "mrr": 0.7967
+    }
+  ],
+  "experimentB": {
+    "topKMetrics": [
+      {
+        "k": 3,
+        "hitAtK": 0.84,
+        "mrrAtK": 0.7733
+      },
+      {
+        "k": 5,
+        "hitAtK": 0.88,
+        "mrrAtK": 0.7833
+      },
+      {
+        "k": 8,
+        "hitAtK": 0.92,
+        "mrrAtK": 0.79
+      }
+    ],
+    "distributions": {
+      "answerable": {
+        "min": 0.6748,
+        "median": 0.7586,
+        "max": 0.851
+      },
+      "refuseAll": {
+        "min": 0.4885,
+        "median": 0.6577,
+        "max": 0.782
+      },
+      "nearMissRefusal": {
+        "min": 0.6205,
+        "median": 0.7046,
+        "max": 0.782
+      },
+      "outOfDomainRefusal": {
+        "min": 0.4885,
+        "median": 0.5196,
+        "max": 0.52
+      }
+    },
+    "thresholdSweep": [
+      {
+        "threshold": "0.50",
+        "refusalPrecision": 1,
+        "refusalRecall": 0.125,
+        "falseRefusalRate": 0,
+        "leakRate": 0.875
+      },
+      {
+        "threshold": "0.52",
+        "refusalPrecision": 1,
+        "refusalRecall": 0.25,
+        "falseRefusalRate": 0,
+        "leakRate": 0.75
+      },
+      {
+        "threshold": "0.54",
+        "refusalPrecision": 1,
+        "refusalRecall": 0.375,
+        "falseRefusalRate": 0,
+        "leakRate": 0.625
+      },
+      {
+        "threshold": "0.56",
+        "refusalPrecision": 1,
+        "refusalRecall": 0.375,
+        "falseRefusalRate": 0,
+        "leakRate": 0.625
+      },
+      {
+        "threshold": "0.58",
+        "refusalPrecision": 1,
+        "refusalRecall": 0.375,
+        "falseRefusalRate": 0,
+        "leakRate": 0.625
+      },
+      {
+        "threshold": "0.60",
+        "refusalPrecision": 1,
+        "refusalRecall": 0.375,
+        "falseRefusalRate": 0,
+        "leakRate": 0.625
+      },
+      {
+        "threshold": "0.62",
+        "refusalPrecision": 1,
+        "refusalRecall": 0.375,
+        "falseRefusalRate": 0,
+        "leakRate": 0.625
+      },
+      {
+        "threshold": "0.64",
+        "refusalPrecision": 1,
+        "refusalRecall": 0.5,
+        "falseRefusalRate": 0,
+        "leakRate": 0.5
+      },
+      {
+        "threshold": "0.66",
+        "refusalPrecision": 1,
+        "refusalRecall": 0.5,
+        "falseRefusalRate": 0,
+        "leakRate": 0.5
+      },
+      {
+        "threshold": "0.68",
+        "refusalPrecision": 0.8,
+        "refusalRecall": 0.5,
+        "falseRefusalRate": 0.04,
+        "leakRate": 0.5
+      },
+      {
+        "threshold": "0.70",
+        "refusalPrecision": 0.8333,
+        "refusalRecall": 0.625,
+        "falseRefusalRate": 0.04,
+        "leakRate": 0.375
+      }
+    ],
+    "perQuestionTop1": [
+      {
+        "id": "q1",
+        "category": "single-fact",
+        "expectedBehavior": "answer",
+        "topScore": 0.7184
+      },
+      {
+        "id": "q2",
+        "category": "single-fact",
+        "expectedBehavior": "answer",
+        "topScore": 0.724
+      },
+      {
+        "id": "q3",
+        "category": "single-fact",
+        "expectedBehavior": "answer",
+        "topScore": 0.707
+      },
+      {
+        "id": "sf4",
+        "category": "single-fact",
+        "expectedBehavior": "answer",
+        "topScore": 0.7838
+      },
+      {
+        "id": "sf5",
+        "category": "single-fact",
+        "expectedBehavior": "answer",
+        "topScore": 0.7586
+      },
+      {
+        "id": "sf6",
+        "category": "single-fact",
+        "expectedBehavior": "answer",
+        "topScore": 0.8035
+      },
+      {
+        "id": "sf7",
+        "category": "single-fact",
+        "expectedBehavior": "answer",
+        "topScore": 0.7918
+      },
+      {
+        "id": "sf8",
+        "category": "single-fact",
+        "expectedBehavior": "answer",
+        "topScore": 0.7809
+      },
+      {
+        "id": "q4",
+        "category": "multi-chunk",
+        "expectedBehavior": "answer",
+        "topScore": 0.7999
+      },
+      {
+        "id": "q5",
+        "category": "multi-chunk",
+        "expectedBehavior": "answer",
+        "topScore": 0.6748
+      },
+      {
+        "id": "mc3",
+        "category": "multi-chunk",
+        "expectedBehavior": "answer",
+        "topScore": 0.7829
+      },
+      {
+        "id": "mc4",
+        "category": "multi-chunk",
+        "expectedBehavior": "answer",
+        "topScore": 0.851
+      },
+      {
+        "id": "mc5",
+        "category": "multi-chunk",
+        "expectedBehavior": "answer",
+        "topScore": 0.7563
+      },
+      {
+        "id": "cd1",
+        "category": "cross-document",
+        "expectedBehavior": "answer",
+        "topScore": 0.7514
+      },
+      {
+        "id": "cd2",
+        "category": "cross-document",
+        "expectedBehavior": "answer",
+        "topScore": 0.7415
+      },
+      {
+        "id": "cd3",
+        "category": "cross-document",
+        "expectedBehavior": "answer",
+        "topScore": 0.7624
+      },
+      {
+        "id": "tf1",
+        "category": "table-figure",
+        "expectedBehavior": "answer",
+        "topScore": 0.7789
+      },
+      {
+        "id": "tf2",
+        "category": "table-figure",
+        "expectedBehavior": "answer",
+        "topScore": 0.7958
+      },
+      {
+        "id": "tf3",
+        "category": "table-figure",
+        "expectedBehavior": "answer",
+        "topScore": 0.7901
+      },
+      {
+        "id": "fu1a",
+        "category": "follow-up",
+        "expectedBehavior": "answer",
+        "topScore": 0.7518
+      },
+      {
+        "id": "fu2a",
+        "category": "follow-up",
+        "expectedBehavior": "answer",
+        "topScore": 0.793
+      },
+      {
+        "id": "fu3a",
+        "category": "follow-up",
+        "expectedBehavior": "answer",
+        "topScore": 0.746
+      },
+      {
+        "id": "q7",
+        "category": "near-miss-refusal",
+        "expectedBehavior": "refuse",
+        "topScore": 0.707
+      },
+      {
+        "id": "q8",
+        "category": "near-miss-refusal",
+        "expectedBehavior": "refuse",
+        "topScore": 0.6205
+      },
+      {
+        "id": "nmr3",
+        "category": "near-miss-refusal",
+        "expectedBehavior": "refuse",
+        "topScore": 0.782
+      },
+      {
+        "id": "nmr4",
+        "category": "near-miss-refusal",
+        "expectedBehavior": "refuse",
+        "topScore": 0.7046
+      },
+      {
+        "id": "nmr5",
+        "category": "near-miss-refusal",
+        "expectedBehavior": "refuse",
+        "topScore": 0.6948
+      },
+      {
+        "id": "q6",
+        "category": "out-of-domain-refusal",
+        "expectedBehavior": "refuse",
+        "topScore": 0.5196
+      },
+      {
+        "id": "ood2",
+        "category": "out-of-domain-refusal",
+        "expectedBehavior": "refuse",
+        "topScore": 0.52
+      },
+      {
+        "id": "ood3",
+        "category": "out-of-domain-refusal",
+        "expectedBehavior": "refuse",
+        "topScore": 0.4885
+      },
+      {
+        "id": "ne1",
+        "category": "non-english",
+        "expectedBehavior": "answer",
+        "topScore": 0.7114
+      },
+      {
+        "id": "ne2",
+        "category": "non-english",
+        "expectedBehavior": "answer",
+        "topScore": 0.751
+      },
+      {
+        "id": "ne3",
+        "category": "non-english",
+        "expectedBehavior": "answer",
+        "topScore": 0.7394
+      }
+    ]
+  }
+}
