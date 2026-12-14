@@ -48,12 +48,15 @@
 D:\vibecoding\alpha\
 ├── client/                  # Vite + React + Tailwind CSS frontend
 │   ├── src/
+│   │   ├── components/      # Sidebar, UploadPanel, DocumentList, ChatWindow, MessageBubble, SourceChips
+│   │   ├── hooks/           # useDocuments.js, useChat.js
+│   │   ├── api.js           # Fetch wrappers with normalized ApiError
 │   │   ├── App.jsx
 │   │   ├── index.css
 │   │   └── main.jsx
 │   ├── index.html
 │   ├── package.json
-│   └── vite.config.js
+│   └── vite.config.js       # Proxies /api to http://localhost:5000
 ├── server/                  # Node.js + Express backend (ES modules)
 │   ├── scripts/             # Verification scripts (db-smoke.js, ingest-test.js, chat-test.js)
 │   ├── src/
@@ -66,6 +69,7 @@ D:\vibecoding\alpha\
 │   ├── .env.example
 │   └── package.json
 ├── docs/
+│   ├── screenshots/         # Phase 7 UI verification screenshots
 │   ├── architecture.md      # Diagrams, DB schema, and REST API endpoints
 │   ├── eval-questions.json  # Reusable RAG evaluation question set
 │   ├── phase2-test-results.md
@@ -98,7 +102,7 @@ D:\vibecoding\alpha\
 - [x] Phase 4: Ingestion pipeline (upload API, parsing, chunking, embeddings, storage)
 - [x] Phase 5: Retrieval (cosine similarity, top-k)
 - [x] Phase 6: Answer generation (prompt, LLM call, citations, "not found" handling)
-- [ ] Phase 7: Frontend (chat UI, upload panel, document list)
+- [x] Phase 7: Frontend (chat UI, upload panel, document list)
 - [ ] Phase 8: Advanced features (streaming, source chips, multi-doc, chat history)
 - [ ] Phase 9: Testing and evaluation (test question set, chunk size comparison)
 - [ ] Phase 10: Deployment and documentation

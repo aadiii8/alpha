@@ -96,3 +96,20 @@ Stores text segments, metadata, and their embedding vectors linked to a parent d
 | `GET` | `/api/documents` | None | `200 OK` `{ "documents": [ { "id", "filename", "mime_type", "page_count", "chunk_count", "created_at" } ] }` *(active)* |
 | `DELETE` | `/api/documents/:id` | Path param `id` | `200 OK` `{ "deleted": true, "id": 1 }` (`404` if missing; cascades chunks) *(active)* |
 | `POST` | `/api/chat` | JSON `{ "question": "...", "documentIds": [1, 2] }` (`documentIds` optional; question max 1000 chars) | `200 OK` `{ "answer": "...", "grounded": true/false, "sources": [ { "documentId", "filename", "pageNumber", "chunkIndex", "similarity", "snippet" } ] }` (`400` if invalid or no docs, `504` on 60s model timeout) *(active)* |
+
+---
+
+## 5. Frontend Structure (Implemented in Phase 7)
+
+The React UI lives in `client/` and proxies `/api/*` requests directly to `http://localhost:5000` via [vite.config.js](file:///D:/vibecoding/alpha/client/vite.config.js).
+
+- **API Layer ([api.js](file:///D:/vibecoding/alpha/client/src/api.js)):** Thin `fetch` wrappers (`fetchDocuments`, `uploadDocument`, `deleteDocument`, `askQuestion`) that normalize HTTP/network errors into `ApiError`.
+- **State Hooks (`client/src/hooks/`):**
+  - `useDocuments.js`: Loads documents, maintains active `selectedIds` chat scope checkboxes, and handles upload/delete with inline error banners.
+  - `useChat.js`: Manages in-memory conversation state (`messages`), loading indicator, and retryable error bubbles (`504`/`429`).
+- **UI Components (`client/src/components/`):**
+  - `Sidebar.jsx`: Desktop fixed sidebar and mobile slide-over drawer (`Escape` + backdrop close).
+  - `UploadPanel.jsx`: Drag-and-drop zone, file picker (`.pdf`, `.txt`, `.docx`), upload progress indicator, and dismissible alerts.
+  - `DocumentList.jsx`: Displays file badges, page/chunk counts, relative timestamps, chat-scope checkboxes, and two-step inline delete confirmation.
+  - `ChatWindow.jsx`: Header with scope summary & `Clear chat`, empty welcome card with clickable example questions, auto-scrolling message list (`aria-live="polite"`), and bottom composer (`Enter` sends, `Shift+Enter` newline, `1000`-char limit).
+  - `MessageBubble.jsx` & `SourceChips.jsx`: Renders grounded answers with `react-markdown`, distinct muted refusal cards (`Not found in your documents`), error bubbles with `Retry`, and clickable source chips expanding snippet + similarity percentage.

@@ -8,13 +8,15 @@ This reference lists the core tools, platforms, and libraries used across the pr
 
 ## Frontend
 - **React:** Builds the interactive chat interface, file upload panel, and document list from reusable UI components.
-- **Vite:** Provides a fast development server and production bundler for the React frontend.
+- **Vite:** Provides a fast development server (with `/api` proxy to Express) and production bundler for the React frontend.
 - **Tailwind CSS:** Styles the user interface cleanly using utility classes without writing large custom CSS files.
+- **react-markdown (Added in Phase 7):** Renders Markdown formatting (bullet lists, bold, inline code) safely inside assistant answers without using `dangerouslySetInnerHTML`.
+- **lucide-react (Added in Phase 7):** Provides crisp, lightweight SVG icons for upload, delete, sources, retry, and navigation controls.
 
 ## Backend
 - **Express:** Handles HTTP routing, request parsing, and JSON responses for the REST API.
 - **Multer (Added in Phase 4):** Receives uploaded PDF, TXT, and DOCX files in memory (`memoryStorage`) via `multipart/form-data` requests without writing temp files to disk.
-- **CORS (planned when connecting client & server):** Allows the Vite frontend origin to call the Express API during development and deployment.
+- **CORS (optional for cross-origin production deployment):** Not needed locally because Vite proxies `/api` directly to `http://localhost:5000`.
 
 ## Document Parsing (Added in Phases 2 & 4)
 - **pdfjs-dist:** Extracts text reliably page by page from PDF files using Mozilla's PDF.js engine (`pdfjs-dist/legacy/build/pdf.mjs`) so citations map accurately to page numbers.

@@ -1,1 +1,51 @@
 @import "tailwindcss";
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+}
+
+/* Clean prose styling for react-markdown assistant answers without extra plugins */
+.alpha-markdown p {
+  margin-bottom: 0.5rem;
+  line-height: 1.6;
+}
+
+.alpha-markdown p:last-child {
+  margin-bottom: 0;
+}
+
+.alpha-markdown ul,
+.alpha-markdown ol {
+  margin: 0.4rem 0 0.6rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.alpha-markdown ul {
+  list-style-type: disc;
+}
+
+.alpha-markdown ol {
+  list-style-type: decimal;
+}
+
+.alpha-markdown li {
+  line-height: 1.55;
+}
+
+.alpha-markdown strong {
+  color: #f8fafc;
+  font-weight: 600;
+}
+
+.alpha-markdown code {
+  background-color: rgb(30 41 59 / 0.9);
+  border: 1px solid rgb(51 65 85 / 0.7);
+  border-radius: 0.375rem;
+  padding: 0.1rem 0.35rem;
+  font-size: 0.85em;
+  color: #c7d2fe;
+}

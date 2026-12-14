@@ -2,6 +2,13 @@
 
 Alpha is a Retrieval-Augmented Generation (RAG) knowledge assistant built as a 3rd-year B.Tech AI & ML minor project. Users upload documents (**PDF**, **TXT**, **DOCX**) and ask questions in a chat interface. Alpha answers **strictly from the uploaded documents** with source citations (file name + page number), or explicitly states when the answer is not found instead of guessing.
 
+## Features
+- **Document Ingestion:** Drag-and-drop or browse to upload **PDF**, **TXT**, or **DOCX** files (`10 MB` max, `150` PDF pages max) with SHA-256 duplicate detection.
+- **Scoped Document List:** View page/chunk counts and timestamps, check/uncheck files to scope chat search, and delete files with inline confirmation.
+- **Grounded RAG Chat:** Markdown-formatted answers with clickable **Sources** chips showing file name, page number, similarity score, and snippet.
+- **Strict Grounding & Refusal:** Out-of-scope questions return `"I could not find this in the document."` in a distinct muted card instead of hallucinating.
+- **Responsive Dark UI:** Fixed desktop sidebar and slide-over mobile drawer.
+
 ---
 
 ## Tech Stack
@@ -116,6 +123,23 @@ cd client
 npm run dev
 ```
 - Open the local Vite URL printed in the terminal (typically `http://localhost:5173`).
+- Vite automatically proxies `/api/*` requests to `http://localhost:5000` (run the backend server in a separate terminal).
+
+---
+
+## Screenshots
+
+| Empty State | Documents Loaded |
+| --- | --- |
+| ![Empty State](docs/screenshots/01-empty-state.png) | ![Documents Loaded](docs/screenshots/02-documents-loaded.png) |
+
+| Grounded Answer + Sources Expanded | Out-of-Scope Refusal |
+| --- | --- |
+| ![Grounded Answer with Sources](docs/screenshots/03-grounded-answer-sources.png) | ![Refusal Card](docs/screenshots/04-refusal.png) |
+
+| Mobile Drawer & Responsive View |
+| --- |
+| ![Mobile View](docs/screenshots/05-mobile-view.png) |
 
 ### Run the Phase 2 CLI Proof of Concept
 From the repo root (`alpha/`):
@@ -133,7 +157,7 @@ node poc/run.js path/to/file.pdf "Your question here"
 - [x] **Phase 4:** Ingestion pipeline (upload API, parsing, chunking, embeddings, storage)
 - [x] **Phase 5:** Retrieval (cosine similarity, top-k)
 - [x] **Phase 6:** Answer generation (prompt, LLM call, citations, "not found" handling)
-- [ ] **Phase 7:** Frontend (chat UI, upload panel, document list)
+- [x] **Phase 7:** Frontend (chat UI, upload panel, document list)
 - [ ] **Phase 8:** Advanced features (streaming, source chips, multi-doc, chat history)
 - [ ] **Phase 9:** Testing and evaluation (test question set, chunk size comparison)
 - [ ] **Phase 10:** Deployment and documentation
