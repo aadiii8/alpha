@@ -1,10 +1,19 @@
 import express from "express";
-import { hasMatchingDocuments } from "../db/queries.js";
+import {
+  createConversation,
+  getConversationWithMessages,
+  getRecentMessages,
+  hasMatchingDocuments,
+  insertMessage,
+} from "../db/queries.js";
 import { retrieveContext } from "../services/retriever.js";
-import { generateAnswer, NOT_FOUND_MESSAGE } from "../services/llm.js";
+import { generateAnswer, NOT_FOUND_MESSAGE, streamAnswer } from "../services/llm.js";
+import { condenseQuestion } from "../services/condense.js";
+import { isValidUuid } from "./conversations.js";
 
 const MAX_QUESTION_LENGTH = 1000;
 const SNIPPET_LENGTH = 200;
+const PING_INTERVAL_MS = 15_000;
 
 const router = express.Router();
 
@@ -12,6 +21,23 @@ function makeSnippet(text) {
   const clean = (text || "").replace(/\s+/g, " ").trim();
   if (clean.length <= SNIPPET_LENGTH) return clean;
   return `${clean.slice(0, SNIPPET_LENGTH).trimEnd()}...`;
+}
+
+function makeConversationTitle(question) {
+  const clean = question.replace(/\s+/g, " ").trim();
+  if (clean.length <= 50) return clean;
+  return `${clean.slice(0, 47).trimEnd()}...`;
+}
+
+function formatSources(chunks) {
+  return chunks.map((chunk) => ({
+    documentId: chunk.documentId,
+    filename: chunk.filename,
+    pageNumber: chunk.pageNumber,
+    chunkIndex: chunk.chunkIndex,
+    similarity: Number(chunk.similarity.toFixed(4)),
+    snippet: makeSnippet(chunk.content),
+  }));
 }
 
 function validateChatRequest(body) {
@@ -44,7 +70,15 @@ function validateChatRequest(body) {
     }
   }
 
-  return { question, documentIds };
+  let conversationId = null;
+  if (body.conversationId !== undefined && body.conversationId !== null) {
+    if (!isValidUuid(body.conversationId)) {
+      return { error: "Invalid conversationId." };
+    }
+    conversationId = body.conversationId.trim();
+  }
+
+  return { question, documentIds, conversationId };
 }
 
 router.post("/chat", async (req, res, next) => {
@@ -86,20 +120,169 @@ router.post("/chat", async (req, res, next) => {
       });
     }
 
-    const sources = chunks.map((chunk) => ({
-      documentId: chunk.documentId,
-      filename: chunk.filename,
-      pageNumber: chunk.pageNumber,
-      chunkIndex: chunk.chunkIndex,
-      similarity: Number(chunk.similarity.toFixed(4)),
-      snippet: makeSnippet(chunk.content),
-    }));
-
     return res.json({
       answer,
       grounded: true,
-      sources,
+      sources: formatSources(chunks),
     });
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.post("/chat/stream", async (req, res, next) => {
+  try {
+    const parsed = validateChatRequest(req.body);
+    if (parsed.error) {
+      return res.status(400).json({ error: parsed.error });
+    }
+
+    const { question, documentIds, conversationId } = parsed;
+    const docsExist = await hasMatchingDocuments(documentIds);
+    if (!docsExist) {
+      return res.status(400).json({ error: "Upload a document first" });
+    }
+
+    let activeConversationId = conversationId;
+    let history = [];
+
+    if (activeConversationId) {
+      const existing = await getConversationWithMessages(activeConversationId);
+      if (!existing) {
+        return res.status(404).json({ error: "Conversation not found." });
+      }
+      // Capture history before inserting the new user message so condensing never sees a duplicate.
+      history = await getRecentMessages(activeConversationId, 4);
+    } else {
+      const created = await createConversation(makeConversationTitle(question));
+      activeConversationId = created.id;
+    }
+
+    const userMsg = await insertMessage({
+      conversationId: activeConversationId,
+      role: "user",
+      content: question,
+    });
+
+    // Switch to Server-Sent Events after all pre-flight validations succeed.
+    res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+    res.setHeader("Cache-Control", "no-cache, no-transform");
+    res.setHeader("Connection", "keep-alive");
+    res.setHeader("X-Accel-Buffering", "no");
+    res.flushHeaders();
+
+    const abortController = new AbortController();
+    // Monitor res.on("close") rather than req.on("close") so POST body completion does not falsely abort.
+    res.on("close", () => {
+      if (!res.writableEnded) {
+        abortController.abort();
+      }
+    });
+
+    const sendEvent = (event, payload) => {
+      if (abortController.signal.aborted || res.writableEnded) return;
+      res.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`);
+    };
+
+    const pingTimer = setInterval(() => {
+      if (!abortController.signal.aborted && !res.writableEnded) {
+        res.write(": ping\n\n");
+      }
+    }, PING_INTERVAL_MS);
+
+    try {
+      const standaloneQuestion =
+        history.length > 0
+          ? await condenseQuestion(history, question, { abortSignal: abortController.signal })
+          : question;
+
+      if (abortController.signal.aborted) return;
+
+      const { chunks } = await retrieveContext(standaloneQuestion, {
+        k: 5,
+        documentIds,
+      });
+
+      if (abortController.signal.aborted) return;
+
+      if (chunks.length === 0) {
+        sendEvent("sources", {
+          grounded: false,
+          sources: [],
+          standaloneQuestion,
+        });
+        sendEvent("token", { text: NOT_FOUND_MESSAGE });
+
+        const assistantMsg = await insertMessage({
+          conversationId: activeConversationId,
+          role: "assistant",
+          content: NOT_FOUND_MESSAGE,
+          grounded: false,
+          sources: [],
+        });
+
+        sendEvent("done", {
+          answer: NOT_FOUND_MESSAGE,
+          grounded: false,
+          sources: [],
+          conversationId: activeConversationId,
+          userMessageId: userMsg.id,
+          assistantMessageId: assistantMsg.id,
+        });
+        return;
+      }
+
+      const sources = formatSources(chunks);
+      sendEvent("sources", {
+        grounded: true,
+        sources,
+        standaloneQuestion,
+      });
+
+      const fullAnswer = await streamAnswer(standaloneQuestion, chunks, {
+        history,
+        abortSignal: abortController.signal,
+        onToken: (text) => sendEvent("token", { text }),
+      });
+
+      if (abortController.signal.aborted) return;
+
+      const isRefusal = fullAnswer.trim() === NOT_FOUND_MESSAGE;
+      const finalGrounded = !isRefusal;
+      const finalSources = isRefusal ? [] : sources;
+      const finalContent = isRefusal ? NOT_FOUND_MESSAGE : fullAnswer;
+
+      const assistantMsg = await insertMessage({
+        conversationId: activeConversationId,
+        role: "assistant",
+        content: finalContent,
+        grounded: finalGrounded,
+        sources: finalSources,
+      });
+
+      sendEvent("done", {
+        answer: finalContent,
+        grounded: finalGrounded,
+        sources: finalSources,
+        conversationId: activeConversationId,
+        userMessageId: userMsg.id,
+        assistantMessageId: assistantMsg.id,
+      });
+    } catch (err) {
+      if (!abortController.signal.aborted) {
+        console.error("Stream chat error:", err.message);
+        const safeMessage =
+          err.expose || (err.status >= 400 && err.status < 500)
+            ? err.message
+            : "Something went wrong while generating the answer.";
+        sendEvent("error", { error: safeMessage });
+      }
+    } finally {
+      clearInterval(pingTimer);
+      if (!res.writableEnded) {
+        res.end();
+      }
+    }
   } catch (err) {
     return next(err);
   }

@@ -91,11 +91,26 @@ function isTransientServiceError(status, message) {
 /**
  * Runs a Gemini SDK call with backoff on 429 rate limits and clear errors for key/model issues.
  */
-export async function withGeminiRetry(fn, { envVarName, modelName, maxRetries = 4 } = {}) {
+export async function withGeminiRetry(
+  fn,
+  { envVarName, modelName, maxRetries = 4, abortSignal = null } = {}
+) {
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    if (abortSignal?.aborted) {
+      const abortErr = new Error("Request aborted by client.");
+      abortErr.name = "AbortError";
+      throw abortErr;
+    }
+
     try {
       return await fn();
     } catch (err) {
+      if (abortSignal?.aborted) {
+        const abortErr = new Error("Request aborted by client.");
+        abortErr.name = "AbortError";
+        throw abortErr;
+      }
+
       const { status, message } = parseGeminiError(err);
 
       // Never retry invalid credentials; stop immediately with a safe message.

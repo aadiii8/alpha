@@ -24,7 +24,22 @@ export default function App() {
     clearSelection,
   } = useDocuments();
 
-  const { messages, isAsking, sendQuestion, retryMessage, clearChat } = useChat();
+  const {
+    conversations,
+    activeConversationId,
+    isLoadingChats,
+    chatsError,
+    clearChatsError,
+    messages,
+    isAsking,
+    sendQuestion,
+    retryMessage,
+    stopGenerating,
+    startNewChat,
+    selectConversation,
+    handleRenameConversation,
+    handleDeleteConversation,
+  } = useChat();
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-slate-950 text-slate-100">
@@ -45,6 +60,16 @@ export default function App() {
         onToggleSelect={toggleSelect}
         onSelectAll={selectAll}
         onClearSelection={clearSelection}
+        conversations={conversations}
+        activeConversationId={activeConversationId}
+        isLoadingChats={isLoadingChats}
+        chatsError={chatsError}
+        isAsking={isAsking}
+        onClearChatsError={clearChatsError}
+        onNewChat={startNewChat}
+        onSelectChat={selectConversation}
+        onRenameChat={handleRenameConversation}
+        onDeleteChat={handleDeleteConversation}
       />
 
       <ChatWindow
@@ -54,7 +79,8 @@ export default function App() {
         selectedCount={selectedIds.length}
         onSendQuestion={(question) => sendQuestion(question, selectedIds)}
         onRetryMessage={(messageId) => retryMessage(messageId, selectedIds)}
-        onClearChat={clearChat}
+        onStopGenerating={stopGenerating}
+        onClearChat={startNewChat}
         onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
       />
     </div>

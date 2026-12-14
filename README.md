@@ -5,7 +5,9 @@ Alpha is a Retrieval-Augmented Generation (RAG) knowledge assistant built as a 3
 ## Features
 - **Document Ingestion:** Drag-and-drop or browse to upload **PDF**, **TXT**, or **DOCX** files (`10 MB` max, `150` PDF pages max) with SHA-256 duplicate detection.
 - **Scoped Document List:** View page/chunk counts and timestamps, check/uncheck files to scope chat search, and delete files with inline confirmation.
-- **Grounded RAG Chat:** Markdown-formatted answers with clickable **Sources** chips showing file name, page number, similarity score, and snippet.
+- **Grounded RAG Chat (Streaming SSE):** Tokens stream live with a **Stop generating** button and clickable **Sources** chips showing file name, page number, similarity score, and snippet.
+- **Persistent Chat History & Follow-Ups:** Conversations and messages persist in Neon PostgreSQL (rename, delete, reload restoration), with automatic follow-up question rewriting (`"Searched for: ..."`).
+  > *Note:* Because there is no login/authentication yet, chat history is shared across anyone using the same deployment (per-user isolation is a future improvement).
 - **Strict Grounding & Refusal:** Out-of-scope questions return `"I could not find this in the document."` in a distinct muted card instead of hallucinating.
 - **Responsive Dark UI:** Fixed desktop sidebar and slide-over mobile drawer.
 
@@ -109,12 +111,15 @@ npm run dev
 - `GET /api/documents` -> List uploaded documents (newest first)
 - `DELETE /api/documents/:id` -> Delete a document and cascade-delete its chunks
 - `POST /api/chat` -> Ask a question (`{ "question", "documentIds"? }`) and receive `{ answer, grounded, sources }`
+- `POST /api/chat/stream` -> Stream answers via Server-Sent Events (`sources`, `token`, `done`) and save to conversation history
+- `GET/POST/PATCH/DELETE /api/conversations` -> List, create, load (`:id`), rename, and delete persistent chats
 
 Optional test suites (run while the server is running):
 ```bash
 cd server
 npm run test:ingest
 npm run test:chat
+npm run test:stream
 ```
 
 ### Start the Frontend Client
@@ -137,9 +142,13 @@ npm run dev
 | --- | --- |
 | ![Grounded Answer with Sources](docs/screenshots/03-grounded-answer-sources.png) | ![Refusal Card](docs/screenshots/04-refusal.png) |
 
-| Mobile Drawer & Responsive View |
-| --- |
-| ![Mobile View](docs/screenshots/05-mobile-view.png) |
+| Mobile Drawer & Responsive View | Streaming Grounded Answer |
+| --- | --- |
+| ![Mobile View](docs/screenshots/05-mobile-view.png) | ![Streaming Answer](docs/screenshots/06-streaming.png) |
+
+| Persistent Chat History | Follow-Up Context Rewrite |
+| --- | --- |
+| ![Chat History](docs/screenshots/07-chat-history.png) | ![Follow-Up Rewrite](docs/screenshots/08-follow-up.png) |
 
 ### Run the Phase 2 CLI Proof of Concept
 From the repo root (`alpha/`):
@@ -158,7 +167,7 @@ node poc/run.js path/to/file.pdf "Your question here"
 - [x] **Phase 5:** Retrieval (cosine similarity, top-k)
 - [x] **Phase 6:** Answer generation (prompt, LLM call, citations, "not found" handling)
 - [x] **Phase 7:** Frontend (chat UI, upload panel, document list)
-- [ ] **Phase 8:** Advanced features (streaming, source chips, multi-doc, chat history)
+- [x] **Phase 8:** Advanced features (streaming, source chips, multi-doc, chat history)
 - [ ] **Phase 9:** Testing and evaluation (test question set, chunk size comparison)
 - [ ] **Phase 10:** Deployment and documentation
 
@@ -171,3 +180,4 @@ node poc/run.js path/to/file.pdf "Your question here"
 - [Tools & Libraries](docs/tools.md)
 - [Phase 2 POC Test Results](docs/phase2-test-results.md)
 - [Phases 5 & 6 Evaluation Results](docs/phase5-6-test-results.md)
+- [Phase 8 Streaming & History Results](docs/phase8-test-results.md)

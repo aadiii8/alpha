@@ -1,73 +1,307 @@
-import { useCallback, useState } from "react";
-import { askQuestion } from "../api.js";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  deleteConversation,
+  fetchConversation,
+  fetchConversations,
+  renameConversation,
+  streamQuestion,
+} from "../api.js";
+
+const STORAGE_KEY = "alpha.activeConversationId";
 
 let nextMessageId = 1;
 function makeId() {
   return `msg-${nextMessageId++}`;
 }
 
+function saveActiveId(id) {
+  try {
+    if (id) {
+      localStorage.setItem(STORAGE_KEY, id);
+    } else {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors in restricted browser contexts.
+  }
+}
+
+function readSavedId() {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Manages in-memory conversation state, loading indicator, and retryable error bubbles.
+ * Manages streaming chat messages, persistent conversation history, and follow-up state.
  */
 export function useChat() {
+  const [conversations, setConversations] = useState([]);
+  const [activeConversationId, setActiveConversationId] = useState(null);
+  const [isLoadingChats, setIsLoadingChats] = useState(true);
+  const [chatsError, setChatsError] = useState(null);
   const [messages, setMessages] = useState([]);
   const [isAsking, setIsAsking] = useState(false);
 
-  const runQuery = useCallback(async (question, documentIds, targetMessageId = null) => {
-    setIsAsking(true);
+  const abortRef = useRef(null);
+
+  const refreshConversations = useCallback(async () => {
     try {
-      const result = await askQuestion({ question, documentIds });
-      const assistantMsg = {
-        id: targetMessageId || makeId(),
-        role: "assistant",
-        content: result.answer,
-        grounded: Boolean(result.grounded),
-        sources: result.sources || [],
-        isError: false,
-        failedQuestion: null,
-      };
-
-      setMessages((prev) =>
-        targetMessageId
-          ? prev.map((m) => (m.id === targetMessageId ? assistantMsg : m))
-          : [...prev, assistantMsg]
-      );
+      const list = await fetchConversations();
+      setConversations(list);
+      return list;
     } catch (err) {
-      const errorMsg = {
-        id: targetMessageId || makeId(),
-        role: "assistant",
-        content: err.message || "Something went wrong while answering your question.",
-        grounded: false,
-        sources: [],
-        isError: true,
-        failedQuestion: question,
-      };
-
-      setMessages((prev) =>
-        targetMessageId
-          ? prev.map((m) => (m.id === targetMessageId ? errorMsg : m))
-          : [...prev, errorMsg]
-      );
-    } finally {
-      setIsAsking(false);
+      setChatsError(err.message);
+      return [];
     }
   }, []);
+
+  const selectConversation = useCallback(async (id) => {
+    if (!id) return;
+    setChatsError(null);
+    try {
+      const data = await fetchConversation(id);
+      setActiveConversationId(data.conversation.id);
+      saveActiveId(data.conversation.id);
+      setMessages(
+        (data.messages || []).map((m) => ({
+          id: `db-${m.id}`,
+          role: m.role,
+          content: m.content,
+          grounded: m.grounded ?? true,
+          sources: m.sources || [],
+          isError: false,
+          isStreaming: false,
+          failedQuestion: null,
+        }))
+      );
+    } catch (err) {
+      setChatsError(err.message);
+      saveActiveId(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const list = await fetchConversations();
+        if (!mounted) return;
+        setConversations(list);
+
+        const savedId = readSavedId();
+        if (savedId && list.some((c) => c.id === savedId)) {
+          await selectConversation(savedId);
+        } else if (savedId) {
+          saveActiveId(null);
+        }
+      } catch (err) {
+        if (mounted) setChatsError(err.message);
+      } finally {
+        if (mounted) setIsLoadingChats(false);
+      }
+    })();
+
+    return () => {
+      mounted = false;
+      abortRef.current?.abort();
+    };
+  }, [selectConversation]);
+
+  const startNewChat = useCallback(() => {
+    if (isAsking) return;
+    setActiveConversationId(null);
+    saveActiveId(null);
+    setMessages([]);
+  }, [isAsking]);
+
+  const handleRenameConversation = useCallback(async (id, newTitle) => {
+    const clean = newTitle.trim();
+    if (!clean) return;
+    setChatsError(null);
+    try {
+      const updated = await renameConversation(id, clean);
+      setConversations((prev) =>
+        prev.map((c) => (c.id === id ? updated : c))
+      );
+    } catch (err) {
+      setChatsError(err.message);
+    }
+  }, []);
+
+  const handleDeleteConversation = useCallback(
+    async (id) => {
+      setChatsError(null);
+      try {
+        await deleteConversation(id);
+        setConversations((prev) => prev.filter((c) => c.id !== id));
+        if (activeConversationId === id) {
+          setActiveConversationId(null);
+          saveActiveId(null);
+          setMessages([]);
+        }
+      } catch (err) {
+        setChatsError(err.message);
+      }
+    },
+    [activeConversationId]
+  );
+
+  const runStream = useCallback(
+    async ({ question, documentIds, userMessageId, assistantMessageId }) => {
+      const controller = new AbortController();
+      abortRef.current = controller;
+      setIsAsking(true);
+
+      let resolvedConversationId = activeConversationId;
+
+      try {
+        await streamQuestion({
+          question,
+          documentIds,
+          conversationId: activeConversationId,
+          signal: controller.signal,
+          onSources: (payload) => {
+            if (
+              userMessageId &&
+              payload.standaloneQuestion &&
+              payload.standaloneQuestion.trim().toLowerCase() !== question.trim().toLowerCase()
+            ) {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === userMessageId
+                    ? { ...m, searchedFor: payload.standaloneQuestion }
+                    : m
+                )
+              );
+            }
+
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantMessageId
+                  ? {
+                      ...m,
+                      grounded: Boolean(payload.grounded),
+                      sources: payload.sources || [],
+                    }
+                  : m
+              )
+            );
+          },
+          onToken: (text) => {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantMessageId
+                  ? { ...m, content: `${m.content}${text}` }
+                  : m
+              )
+            );
+          },
+          onDone: (payload) => {
+            resolvedConversationId = payload.conversationId;
+            if (payload.conversationId) {
+              setActiveConversationId(payload.conversationId);
+              saveActiveId(payload.conversationId);
+            }
+
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantMessageId
+                  ? {
+                      ...m,
+                      content: payload.answer,
+                      grounded: Boolean(payload.grounded),
+                      sources: payload.sources || [],
+                      isStreaming: false,
+                      isError: false,
+                    }
+                  : m
+              )
+            );
+          },
+        });
+
+        await refreshConversations();
+      } catch (err) {
+        if (err.name === "AbortError") {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantMessageId
+                ? {
+                    ...m,
+                    content: m.content || "_Generation stopped._",
+                    isStreaming: false,
+                  }
+                : m
+            )
+          );
+          await refreshConversations();
+          return;
+        }
+
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantMessageId
+              ? {
+                  ...m,
+                  content: err.message || "Something went wrong while answering your question.",
+                  grounded: false,
+                  sources: [],
+                  isStreaming: false,
+                  isError: true,
+                  failedQuestion: question,
+                }
+              : m
+          )
+        );
+
+        if (resolvedConversationId) {
+          await refreshConversations();
+        }
+      } finally {
+        if (abortRef.current === controller) {
+          abortRef.current = null;
+        }
+        setIsAsking(false);
+      }
+    },
+    [activeConversationId, refreshConversations]
+  );
 
   const sendQuestion = useCallback(
     async (rawQuestion, documentIds) => {
       const question = rawQuestion.trim();
       if (!question || isAsking || !documentIds?.length) return false;
 
-      const userMsg = {
-        id: makeId(),
-        role: "user",
-        content: question,
-      };
-      setMessages((prev) => [...prev, userMsg]);
-      await runQuery(question, documentIds);
+      const userMessageId = makeId();
+      const assistantMessageId = makeId();
+
+      setMessages((prev) => [
+        ...prev,
+        { id: userMessageId, role: "user", content: question, searchedFor: null },
+        {
+          id: assistantMessageId,
+          role: "assistant",
+          content: "",
+          grounded: true,
+          sources: [],
+          isStreaming: true,
+          isError: false,
+          failedQuestion: null,
+        },
+      ]);
+
+      await runStream({
+        question,
+        documentIds,
+        userMessageId,
+        assistantMessageId,
+      });
       return true;
     },
-    [isAsking, runQuery]
+    [isAsking, runStream]
   );
 
   const retryMessage = useCallback(
@@ -75,21 +309,50 @@ export function useChat() {
       if (isAsking || !documentIds?.length) return;
       const target = messages.find((m) => m.id === messageId);
       if (!target?.failedQuestion) return;
-      await runQuery(target.failedQuestion, documentIds, messageId);
+
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId
+            ? {
+                ...m,
+                content: "",
+                grounded: true,
+                sources: [],
+                isStreaming: true,
+                isError: false,
+              }
+            : m
+        )
+      );
+
+      await runStream({
+        question: target.failedQuestion,
+        documentIds,
+        userMessageId: null,
+        assistantMessageId: messageId,
+      });
     },
-    [isAsking, messages, runQuery]
+    [isAsking, messages, runStream]
   );
 
-  const clearChat = useCallback(() => {
-    if (isAsking) return;
-    setMessages([]);
-  }, [isAsking]);
+  const stopGenerating = useCallback(() => {
+    abortRef.current?.abort();
+  }, []);
 
   return {
+    conversations,
+    activeConversationId,
+    isLoadingChats,
+    chatsError,
+    clearChatsError: () => setChatsError(null),
     messages,
     isAsking,
     sendQuestion,
     retryMessage,
-    clearChat,
+    stopGenerating,
+    startNewChat,
+    selectConversation,
+    handleRenameConversation,
+    handleDeleteConversation,
   };
 }

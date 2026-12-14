@@ -203,3 +203,160 @@ export async function searchChunks(queryEmbedding, k = 4, documentIds = null) {
   const result = await query(sql, params);
   return result.rows;
 }
+
+/**
+ * Lists all conversations ordered by most recently updated first.
+ */
+export async function listConversations() {
+  const sql = `
+    SELECT id, title, created_at, updated_at
+    FROM conversations
+    ORDER BY updated_at DESC, created_at DESC;
+  `;
+  const result = await query(sql);
+  return result.rows;
+}
+
+/**
+ * Creates a new conversation row and returns it.
+ */
+export async function createConversation(title = "New chat") {
+  const cleanTitle = (title || "").trim() || "New chat";
+  const sql = `
+    INSERT INTO conversations (title)
+    VALUES ($1)
+    RETURNING id, title, created_at, updated_at;
+  `;
+  const result = await query(sql, [cleanTitle]);
+  return result.rows[0];
+}
+
+/**
+ * Fetches a single conversation and all of its messages in chronological order.
+ */
+export async function getConversationWithMessages(conversationId) {
+  const convRes = await query(
+    `SELECT id, title, created_at, updated_at FROM conversations WHERE id = $1;`,
+    [conversationId]
+  );
+  const conversation = convRes.rows[0];
+  if (!conversation) return null;
+
+  const msgRes = await query(
+    `SELECT
+       id,
+       conversation_id AS "conversationId",
+       role,
+       content,
+       grounded,
+       sources,
+       created_at AS "createdAt"
+     FROM messages
+     WHERE conversation_id = $1
+     ORDER BY created_at ASC, id ASC;`,
+    [conversationId]
+  );
+
+  return {
+    conversation,
+    messages: msgRes.rows.map((row) => ({
+      ...row,
+      id: Number(row.id),
+      sources: row.sources || [],
+    })),
+  };
+}
+
+/**
+ * Fetches the last N messages of a conversation in chronological order for follow-up context.
+ */
+export async function getRecentMessages(conversationId, limit = 4) {
+  const sql = `
+    SELECT id, role, content
+    FROM messages
+    WHERE conversation_id = $1
+    ORDER BY created_at DESC, id DESC
+    LIMIT $2;
+  `;
+  const result = await query(sql, [conversationId, limit]);
+  return result.rows.reverse();
+}
+
+/**
+ * Updates a conversation's title and bumps updated_at.
+ */
+export async function renameConversation(conversationId, title) {
+  const sql = `
+    UPDATE conversations
+    SET title = $2, updated_at = NOW()
+    WHERE id = $1
+    RETURNING id, title, created_at, updated_at;
+  `;
+  const result = await query(sql, [conversationId, title]);
+  return result.rows[0] || null;
+}
+
+/**
+ * Deletes a conversation by ID (messages cascade via ON DELETE CASCADE).
+ */
+export async function deleteConversation(conversationId) {
+  const sql = `
+    DELETE FROM conversations
+    WHERE id = $1
+    RETURNING id;
+  `;
+  const result = await query(sql, [conversationId]);
+  return result.rows[0] || null;
+}
+
+/**
+ * Inserts a message into a conversation and bumps conversation.updated_at atomically.
+ */
+export async function insertMessage({
+  conversationId,
+  role,
+  content,
+  grounded = null,
+  sources = null,
+}) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const msgRes = await client.query(
+      `INSERT INTO messages (conversation_id, role, content, grounded, sources)
+       VALUES ($1, $2, $3, $4, $5::jsonb)
+       RETURNING
+         id,
+         conversation_id AS "conversationId",
+         role,
+         content,
+         grounded,
+         sources,
+         created_at AS "createdAt";`,
+      [
+        conversationId,
+        role,
+        content,
+        grounded,
+        sources ? JSON.stringify(sources) : null,
+      ]
+    );
+    await client.query(
+      `UPDATE conversations SET updated_at = NOW() WHERE id = $1;`,
+      [conversationId]
+    );
+    await client.query("COMMIT");
+
+    const row = msgRes.rows[0];
+    return {
+      ...row,
+      id: Number(row.id),
+      sources: row.sources || [],
+    };
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
+}

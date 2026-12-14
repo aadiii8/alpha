@@ -2,6 +2,7 @@ import express from "express";
 import { query } from "./db/pool.js";
 import documentsRouter from "./routes/documents.js";
 import chatRouter from "./routes/chat.js";
+import conversationsRouter from "./routes/conversations.js";
 
 export function createApp() {
   const app = express();
@@ -37,6 +38,7 @@ export function createApp() {
 
   app.use("/api", documentsRouter);
   app.use("/api", chatRouter);
+  app.use("/api", conversationsRouter);
 
   // Centralized error handler that never leaks secrets, connection strings, or stack traces.
   app.use((err, req, res, next) => {

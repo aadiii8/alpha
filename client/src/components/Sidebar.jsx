@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Sparkles, X } from "lucide-react";
 import UploadPanel from "./UploadPanel.jsx";
+import ChatList from "./ChatList.jsx";
 import DocumentList from "./DocumentList.jsx";
 
 function SidebarContent({
@@ -18,10 +19,20 @@ function SidebarContent({
   onToggleSelect,
   onSelectAll,
   onClearSelection,
+  conversations,
+  activeConversationId,
+  isLoadingChats,
+  chatsError,
+  isAsking,
+  onClearChatsError,
+  onNewChat,
+  onSelectChat,
+  onRenameChat,
+  onDeleteChat,
   onCloseMobile,
 }) {
   return (
-    <div className="flex h-full flex-col gap-5 p-4">
+    <div className="flex h-full flex-col gap-4 overflow-hidden p-4">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600/20 text-indigo-400 ring-1 ring-indigo-500/30">
@@ -52,6 +63,25 @@ function SidebarContent({
         onUpload={onUpload}
       />
 
+      <ChatList
+        conversations={conversations}
+        activeConversationId={activeConversationId}
+        isLoading={isLoadingChats}
+        chatsError={chatsError}
+        isBusy={isAsking}
+        onClearError={onClearChatsError}
+        onNewChat={() => {
+          onNewChat();
+          onCloseMobile?.();
+        }}
+        onSelectChat={async (id) => {
+          await onSelectChat(id);
+          onCloseMobile?.();
+        }}
+        onRenameChat={onRenameChat}
+        onDeleteChat={onDeleteChat}
+      />
+
       <DocumentList
         documents={documents}
         selectedIds={selectedIds}
@@ -80,14 +110,17 @@ export default function Sidebar({ isOpenMobile, onCloseMobile, ...props }) {
 
   return (
     <>
-      {/* Desktop fixed sidebar */}
       <aside className="hidden h-full w-80 shrink-0 border-r border-slate-800/90 bg-slate-900/70 md:block lg:w-96">
         <SidebarContent {...props} />
       </aside>
 
-      {/* Mobile slide-over drawer */}
       {isOpenMobile && (
-        <div className="fixed inset-0 z-40 flex md:hidden" role="dialog" aria-modal="true" aria-label="Documents sidebar">
+        <div
+          className="fixed inset-0 z-40 flex md:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Documents sidebar"
+        >
           <div
             onClick={onCloseMobile}
             className="fixed inset-0 bg-black/70 backdrop-blur-xs"

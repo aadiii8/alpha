@@ -1,14 +1,20 @@
 import ReactMarkdown from "react-markdown";
-import { AlertTriangle, RotateCcw, SearchX } from "lucide-react";
+import { AlertTriangle, Loader2, RotateCcw, Search, SearchX } from "lucide-react";
 import SourceChips from "./SourceChips.jsx";
 
 export default function MessageBubble({ message, canRetry, onRetry }) {
   if (message.role === "user") {
     return (
-      <div className="flex justify-end">
+      <div className="flex flex-col items-end gap-1">
         <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-indigo-600 px-4 py-2.5 text-sm leading-relaxed text-white shadow-sm sm:max-w-[75%]">
           <p className="whitespace-pre-wrap">{message.content}</p>
         </div>
+        {message.searchedFor && (
+          <p className="inline-flex max-w-[85%] items-center gap-1 px-1 text-[11px] text-slate-400 sm:max-w-[75%]">
+            <Search className="h-3 w-3 shrink-0 text-indigo-400" aria-hidden="true" />
+            <span>Searched for: {message.searchedFor}</span>
+          </p>
+        )}
       </div>
     );
   }
@@ -42,8 +48,7 @@ export default function MessageBubble({ message, canRetry, onRetry }) {
     );
   }
 
-  // Distinct muted style for deterministic / grounded refusals
-  if (!message.grounded) {
+  if (!message.grounded && !message.isStreaming) {
     return (
       <div className="flex justify-start">
         <div className="max-w-[90%] rounded-2xl rounded-bl-sm border border-slate-800/80 bg-slate-900/40 px-4 py-3 text-sm text-slate-300 sm:max-w-[80%]">
@@ -60,10 +65,18 @@ export default function MessageBubble({ message, canRetry, onRetry }) {
   return (
     <div className="flex justify-start">
       <div className="max-w-[90%] rounded-2xl rounded-bl-sm border border-slate-800 bg-slate-900/90 px-4 py-3 text-sm text-slate-100 shadow-sm sm:max-w-[80%]">
-        <div className="alpha-markdown">
-          <ReactMarkdown>{message.content}</ReactMarkdown>
-        </div>
-        <SourceChips sources={message.sources} />
+        {message.isStreaming && !message.content ? (
+          <div className="inline-flex items-center gap-2 text-xs text-slate-300">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-400" aria-hidden="true" />
+            <span>Searching documents and streaming answer...</span>
+          </div>
+        ) : (
+          <div className="alpha-markdown">
+            <ReactMarkdown>{message.content}</ReactMarkdown>
+          </div>
+        )}
+
+        {message.grounded && <SourceChips sources={message.sources} />}
       </div>
     </div>
   );

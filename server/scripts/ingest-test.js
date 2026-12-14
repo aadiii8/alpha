@@ -124,8 +124,18 @@ function recordCheck(results, label, passed, detail = "") {
 async function runIngestTests() {
   const results = [];
   const createdIds = [];
+  let hadExistingPdf = false;
 
   try {
+    // Ensure a clean starting state if ai_conversation_export.pdf is already present from earlier tests.
+    const existingListRes = await fetch(`${BASE_URL}/api/documents`);
+    const existingDocs = (await existingListRes.json()).documents || [];
+    const preExistingPdf = existingDocs.find((d) => d.filename === "ai_conversation_export.pdf");
+    if (preExistingPdf) {
+      hadExistingPdf = true;
+      await fetch(`${BASE_URL}/api/documents/${preExistingPdf.id}`, { method: "DELETE" });
+    }
+
     // a) Upload test PDF
     const pdfBuffer = await fs.readFile(TEST_PDF_PATH);
     const pdfRes = await uploadFile(pdfBuffer, "ai_conversation_export.pdf", "application/pdf");
@@ -273,6 +283,13 @@ async function runIngestTests() {
     // Clean up all test rows created during this run.
     for (const id of createdIds) {
       await fetch(`${BASE_URL}/api/documents/${id}`, { method: "DELETE" }).catch(() => {});
+    }
+    // Restore sample PDF if it existed before the test so UI / chat tests stay ready.
+    if (hadExistingPdf) {
+      const pdfBuf = await fs.readFile(TEST_PDF_PATH).catch(() => null);
+      if (pdfBuf) {
+        await uploadFile(pdfBuf, "ai_conversation_export.pdf", "application/pdf").catch(() => {});
+      }
     }
     await closePool();
   }

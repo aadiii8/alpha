@@ -12,6 +12,7 @@ This reference lists the core tools, platforms, and libraries used across the pr
 - **Tailwind CSS:** Styles the user interface cleanly using utility classes without writing large custom CSS files.
 - **react-markdown (Added in Phase 7):** Renders Markdown formatting (bullet lists, bold, inline code) safely inside assistant answers without using `dangerouslySetInnerHTML`.
 - **lucide-react (Added in Phase 7):** Provides crisp, lightweight SVG icons for upload, delete, sources, retry, and navigation controls.
+- **Fetch + `ReadableStream` SSE (Added in Phase 8):** Consumes `POST /api/chat/stream` Server-Sent Events natively in the browser without extra client dependencies.
 
 ## Backend
 - **Express:** Handles HTTP routing, request parsing, and JSON responses for the REST API.
@@ -27,6 +28,7 @@ This reference lists the core tools, platforms, and libraries used across the pr
 - **pgvector:** Adds `VECTOR(768)` storage and HNSW cosine similarity search (`<=>`) directly inside PostgreSQL.
 - **Neon:** Hosts our serverless PostgreSQL database with `pgvector` support on a free tier (connected via direct `DATABASE_URL`).
 - **pg (`node-postgres`):** Connects our Express backend to PostgreSQL using a connection pool and plain parameterized SQL queries without an ORM.
+- **pgcrypto (Added in Phase 8):** Provides `gen_random_uuid()` in PostgreSQL for persistent `conversations` IDs.
 
 ## AI (Embeddings & LLM, Added in Phase 2)
 - **Google Gen AI SDK (`@google/genai`):** Official JavaScript SDK used behind our provider interfaces (`embedder.js`, `llm.js`) to call Gemini models.
