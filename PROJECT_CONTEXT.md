@@ -55,18 +55,21 @@ D:\vibecoding\alpha\
 │   ├── package.json
 │   └── vite.config.js
 ├── server/                  # Node.js + Express backend (ES modules)
-│   ├── scripts/             # Verification scripts (db-smoke.js, ingest-test.js)
+│   ├── scripts/             # Verification scripts (db-smoke.js, ingest-test.js, chat-test.js)
 │   ├── src/
 │   │   ├── config/          # Environment validation & AI provider configuration
 │   │   ├── db/              # pg Pool, schema.sql, migrate.js, and plain-SQL queries.js
-│   │   ├── routes/          # Express route handlers (documents.js)
+│   │   ├── routes/          # Express route handlers (documents.js, chat.js)
 │   │   ├── services/        # Core RAG modules (parser, chunker, embedder, ingest, retriever, llm)
 │   │   ├── app.js           # Express app setup, routes, and error middleware
 │   │   └── index.js         # Server listener and graceful pool shutdown
 │   ├── .env.example
 │   └── package.json
 ├── docs/
-│   ├── architecture.md      # Diagrams, DB design, and planned API endpoints
+│   ├── architecture.md      # Diagrams, DB schema, and REST API endpoints
+│   ├── eval-questions.json  # Reusable RAG evaluation question set
+│   ├── phase2-test-results.md
+│   ├── phase5-6-test-results.md
 │   └── tools.md             # Tools & libraries with one-line justifications
 ├── .gitignore
 ├── PROJECT_CONTEXT.md
@@ -93,8 +96,8 @@ D:\vibecoding\alpha\
 - [x] Phase 2: Proof of concept script (1 PDF -> chunk -> embed -> ask -> answer)
 - [x] Phase 3: Backend + DB setup (Express, Neon, pgvector schema)
 - [x] Phase 4: Ingestion pipeline (upload API, parsing, chunking, embeddings, storage)
-- [ ] Phase 5: Retrieval (cosine similarity, top-k)
-- [ ] Phase 6: Answer generation (prompt, LLM call, citations, "not found" handling)
+- [x] Phase 5: Retrieval (cosine similarity, top-k)
+- [x] Phase 6: Answer generation (prompt, LLM call, citations, "not found" handling)
 - [ ] Phase 7: Frontend (chat UI, upload panel, document list)
 - [ ] Phase 8: Advanced features (streaming, source chips, multi-doc, chat history)
 - [ ] Phase 9: Testing and evaluation (test question set, chunk size comparison)

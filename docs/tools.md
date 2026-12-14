@@ -29,7 +29,7 @@ This reference lists the core tools, platforms, and libraries used across the pr
 ## AI (Embeddings & LLM, Added in Phase 2)
 - **Google Gen AI SDK (`@google/genai`):** Official JavaScript SDK used behind our provider interfaces (`embedder.js`, `llm.js`) to call Gemini models.
 - **`gemini-embedding-001`:** Free-tier Gemini text embedding model supporting `768`-dimensional output and `RETRIEVAL_DOCUMENT` / `RETRIEVAL_QUERY` task types.
-- **`gemini-4-hydrogen`:** Current free-tier Gemini text generation model (called with `LOW` thinking level and low temperature for fast, grounded Q&A).
+- **`gemini-3.5-flash-lite`:** Fast free-tier Gemini text generation model (called with `MINIMAL` thinking level, low temperature `0.2`, and a `60s` timeout for snappy grounded Q&A; swappable via `LLM_MODEL` in `.env`, e.g., to `gemini-4-hydrogen`).
 
 ## Development & Version Control
 - **Git:** Tracks code changes cleanly across all 10 project phases.

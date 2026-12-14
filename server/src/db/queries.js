@@ -144,6 +144,19 @@ export async function listDocuments() {
 }
 
 /**
+ * Checks whether at least one document exists (optionally restricted to documentIds).
+ */
+export async function hasMatchingDocuments(documentIds = null) {
+  const hasFilter = Array.isArray(documentIds) && documentIds.length > 0;
+  const sql = hasFilter
+    ? "SELECT EXISTS (SELECT 1 FROM documents WHERE id = ANY($1::bigint[])) AS has_docs;"
+    : "SELECT EXISTS (SELECT 1 FROM documents) AS has_docs;";
+  const params = hasFilter ? [documentIds] : [];
+  const result = await query(sql, params);
+  return Boolean(result.rows[0]?.has_docs);
+}
+
+/**
  * Deletes a document by ID (child chunks are removed automatically via ON DELETE CASCADE).
  */
 export async function deleteDocument(id) {

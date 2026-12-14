@@ -1,3 +1,15 @@
+import { embedQuery } from "./embedder.js";
+import { searchChunks } from "../db/queries.js";
+
+const DEFAULT_THRESHOLD = 0.58;
+
+function getDefaultThreshold() {
+  const raw = process.env.SIMILARITY_THRESHOLD?.trim();
+  if (!raw) return DEFAULT_THRESHOLD;
+  const parsed = Number(raw);
+  return Number.isNaN(parsed) ? DEFAULT_THRESHOLD : parsed;
+}
+
 /**
  * Computes cosine similarity between two numeric vectors by hand.
  * Cosine similarity = (A . B) / (||A|| * ||B||), returning a value in [-1, 1].
@@ -24,7 +36,7 @@ export function cosineSimilarity(vecA, vecB) {
 }
 
 /**
- * Ranks chunks against queryEmbedding and returns the top-k most similar chunks with scores.
+ * Ranks in-memory chunks against queryEmbedding and returns the top-k (used by POC CLI).
  */
 export function retrieveTopK(queryEmbedding, chunks, k = 4) {
   if (!chunks?.length) return [];
@@ -38,4 +50,37 @@ export function retrieveTopK(queryEmbedding, chunks, k = 4) {
 
   scored.sort((a, b) => b.score - a.score);
   return scored.slice(0, k);
+}
+
+/**
+ * Embeds the user's question, queries Neon pgvector via cosine distance (<=>),
+ * and filters out chunks below the similarity threshold to prevent weak-context hallucinations.
+ */
+export async function retrieveContext(
+  question,
+  { k = 5, documentIds = null, minScore = getDefaultThreshold() } = {}
+) {
+  const queryEmbedding = await embedQuery(question);
+  const rows = await searchChunks(queryEmbedding, k, documentIds);
+
+  const normalized = rows.map((row) => ({
+    id: Number(row.id),
+    documentId: Number(row.documentId),
+    filename: row.filename,
+    pageNumber: Number(row.pageNumber),
+    page_number: Number(row.pageNumber),
+    chunkIndex: Number(row.chunkIndex),
+    chunk_index: Number(row.chunkIndex),
+    content: row.content,
+    similarity: Number(row.similarity),
+  }));
+
+  const topScore = normalized.length > 0 ? normalized[0].similarity : 0;
+  const chunks = normalized.filter((chunk) => chunk.similarity >= minScore);
+
+  return {
+    chunks,
+    topScore,
+    threshold: minScore,
+  };
 }

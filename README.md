@@ -9,7 +9,7 @@ Alpha is a Retrieval-Augmented Generation (RAG) knowledge assistant built as a 3
 - **Frontend:** React (Vite) + Tailwind CSS
 - **Backend:** Node.js + Express (plain JavaScript, ES modules)
 - **Database:** PostgreSQL with `pgvector` (Neon free tier), plain SQL via `pg` (no ORM)
-- **Embeddings & LLM:** Google Gemini API (`gemini-embedding-001` at `768` dimensions + `gemini-4-hydrogen`), wrapped behind a swappable provider interface
+- **Embeddings & LLM:** Google Gemini API (`gemini-embedding-001` at `768` dimensions + `gemini-3.5-flash-lite`), wrapped behind a swappable provider interface
 - **Custom RAG:** Chunking, cosine retrieval, and grounded prompting written from scratch (no LangChain)
 
 ---
@@ -72,7 +72,8 @@ PORT=5000
 DATABASE_URL=postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require
 GEMINI_API_KEY=your_gemini_api_key_here
 EMBEDDING_MODEL=gemini-embedding-001
-LLM_MODEL=gemini-4-hydrogen
+LLM_MODEL=gemini-3.5-flash-lite
+SIMILARITY_THRESHOLD=0.58
 ```
 
 ### 5. Run the Database Migration
@@ -100,11 +101,13 @@ npm run dev
 - `POST /api/documents` -> Upload PDF, TXT, or DOCX (`multipart/form-data`, field `file`, max `10 MB`, max `150` PDF pages)
 - `GET /api/documents` -> List uploaded documents (newest first)
 - `DELETE /api/documents/:id` -> Delete a document and cascade-delete its chunks
+- `POST /api/chat` -> Ask a question (`{ "question", "documentIds"? }`) and receive `{ answer, grounded, sources }`
 
-Optional ingestion test suite (run while the server is running):
+Optional test suites (run while the server is running):
 ```bash
 cd server
 npm run test:ingest
+npm run test:chat
 ```
 
 ### Start the Frontend Client
@@ -128,8 +131,8 @@ node poc/run.js path/to/file.pdf "Your question here"
 - [x] **Phase 2:** Proof of concept script (1 PDF -> chunk -> embed -> ask -> answer)
 - [x] **Phase 3:** Backend + DB setup (Express, Neon, `pgvector` schema)
 - [x] **Phase 4:** Ingestion pipeline (upload API, parsing, chunking, embeddings, storage)
-- [ ] **Phase 5:** Retrieval (cosine similarity, top-k)
-- [ ] **Phase 6:** Answer generation (prompt, LLM call, citations, "not found" handling)
+- [x] **Phase 5:** Retrieval (cosine similarity, top-k)
+- [x] **Phase 6:** Answer generation (prompt, LLM call, citations, "not found" handling)
 - [ ] **Phase 7:** Frontend (chat UI, upload panel, document list)
 - [ ] **Phase 8:** Advanced features (streaming, source chips, multi-doc, chat history)
 - [ ] **Phase 9:** Testing and evaluation (test question set, chunk size comparison)
@@ -143,3 +146,4 @@ node poc/run.js path/to/file.pdf "Your question here"
 - [System Architecture, Schema & API](docs/architecture.md)
 - [Tools & Libraries](docs/tools.md)
 - [Phase 2 POC Test Results](docs/phase2-test-results.md)
+- [Phases 5 & 6 Evaluation Results](docs/phase5-6-test-results.md)

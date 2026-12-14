@@ -25,26 +25,26 @@ flowchart LR
 
 ---
 
-## 2. Query Pipeline
+## 2. Query Pipeline (Implemented in Phases 5 & 6)
 
 ```mermaid
 flowchart LR
-    A["1. User Question"] --> B["2. Embed Question (Gemini API)"]
-    B --> C["3. Top-K Cosine Similarity Search (pgvector)"]
-    C --> D{"Relevant Chunks Found?"}
-    D -- Yes --> E["4. Build Grounded Prompt with Context"]
-    E --> F["5. Call LLM (Gemini API)"]
-    F --> G["6. Return Answer + Citations (File + Page)"]
-    D -- No --> H["Return 'Not found in uploaded documents'"]
+    A["1. POST /api/chat (Validate & Check Docs)"] --> B["2. Embed Question (RETRIEVAL_QUERY)"]
+    B --> C["3. Top-5 Cosine Search in pgvector (<=>)"]
+    C --> D{"Any Chunk >= SIMILARITY_THRESHOLD (0.58)?"}
+    D -- Yes --> E["4. Build Prompt-Injection-Safe Grounded Prompt"]
+    E --> F["5. Call LLM (60s Timeout, Lowest Thinking)"]
+    F --> G["6. Return { answer, grounded: true, sources }"]
+    D -- No --> H["Return { answer: 'I could not find this in the document.', grounded: false, sources: [] }"]
 ```
 
 ### Plain-Language Explanation
-1. **User Question:** The user types a question into the Alpha chat UI.
-2. **Embed Question:** The same embedding model converts the question into a vector so it lives in the same mathematical space as the stored document chunks.
-3. **Top-K Cosine Similarity Search:** PostgreSQL (`pgvector`) compares the question vector against stored chunk vectors using cosine distance and returns the `k` closest (most semantically similar) chunks.
-4. **Relevance Check:** If no chunks meet the minimum similarity threshold (or the corpus is empty), Alpha skips guessing and immediately tells the user the answer is not in the uploaded documents.
-5. **Build Grounded Prompt:** The retrieved chunks—along with their file names and page numbers—are placed into a strict prompt instructing the LLM to answer **only** from that context and say "not found" if the context lacks the answer.
-6. **Return Answer + Citations:** The LLM generates the final response, and the API returns both the answer text and structured source citations (`fileName`, `pageNumber`, `snippet`).
+1. **Validate & Check Docs:** `POST /api/chat` trims `question` (1–1000 chars), validates optional `documentIds`, and checks `hasMatchingDocuments()`. If no documents exist (or none match `documentIds`), it returns `400` (`"Upload a document first"`).
+2. **Embed Question:** `embedQuery()` converts the question into a 768-dimensional vector using `RETRIEVAL_QUERY`.
+3. **Top-K Cosine Similarity Search:** `searchChunks()` ranks stored chunks in Neon `pgvector` by cosine distance (`<=>`), returning `similarity = 1 - distance` alongside `filename`, `pageNumber`, and `chunkIndex`.
+4. **Threshold Gate (`SIMILARITY_THRESHOLD = 0.58`):** `retrieveContext()` drops chunks below `0.58`. If zero chunks remain, Alpha skips calling the LLM—saving free-tier quota and guaranteeing deterministic refusal.
+5. **Build Grounded Prompt:** `generateAnswer()` places surviving chunks inside `<context>` tags, instructs the LLM to treat `<context>` strictly as untrusted data (prompt-injection defense), cite `(filename, p. N)`, and reply `"I could not find this in the document."` if context is insufficient.
+6. **Return Answer + Citations:** The API returns `{ answer, grounded, sources }` where each source includes `{ documentId, filename, pageNumber, chunkIndex, similarity, snippet }` (first ~200 chars).
 
 ---
 
@@ -86,7 +86,7 @@ Stores text segments, metadata, and their embedding vectors linked to a parent d
 
 ---
 
-## 4. REST API Endpoints (Phase 4 Active + Planned)
+## 4. REST API Endpoints (Phases 3–6 Active)
 
 | Method | Path | Request | Response |
 | --- | --- | --- | --- |
@@ -95,4 +95,4 @@ Stores text segments, metadata, and their embedding vectors linked to a parent d
 | `POST` | `/api/documents` | `multipart/form-data` with `file` (PDF/TXT/DOCX, max 10 MB, max 150 PDF pages) | `201 Created` `{ "document": { "id", "filename", "mime_type", "content_hash", "page_count", "chunk_count", "created_at" } }` *(active; `409` duplicate, `400`/`413`/`415`/`422` validation)* |
 | `GET` | `/api/documents` | None | `200 OK` `{ "documents": [ { "id", "filename", "mime_type", "page_count", "chunk_count", "created_at" } ] }` *(active)* |
 | `DELETE` | `/api/documents/:id` | Path param `id` | `200 OK` `{ "deleted": true, "id": 1 }` (`404` if missing; cascades chunks) *(active)* |
-| `POST` | `/api/chat` | JSON `{ "question": "...", "documentIds": [1, 2] }` (`documentIds` optional) | `200 OK` `{ "answer": "...", "found": true, "sources": [ { "documentId", "filename", "pageNumber", "similarity", "snippet" } ] }` *(planned)* |
+| `POST` | `/api/chat` | JSON `{ "question": "...", "documentIds": [1, 2] }` (`documentIds` optional; question max 1000 chars) | `200 OK` `{ "answer": "...", "grounded": true/false, "sources": [ { "documentId", "filename", "pageNumber", "chunkIndex", "similarity", "snippet" } ] }` (`400` if invalid or no docs, `504` on 60s model timeout) *(active)* |

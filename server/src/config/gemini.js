@@ -65,6 +65,29 @@ function isRateLimitError(status, message) {
   );
 }
 
+function isTimeoutError(err, status, message) {
+  if (err?.name === "AbortError" || err?.code === 20 || status === 504) {
+    return true;
+  }
+  const lower = message.toLowerCase();
+  return (
+    lower.includes("aborted") ||
+    lower.includes("deadline_exceeded") ||
+    lower.includes("timed out") ||
+    lower.includes("timeout")
+  );
+}
+
+function isTransientServiceError(status, message) {
+  const lower = message.toLowerCase();
+  return (
+    status === 503 ||
+    lower.includes("503") ||
+    lower.includes("unavailable") ||
+    lower.includes("high demand")
+  );
+}
+
 /**
  * Runs a Gemini SDK call with backoff on 429 rate limits and clear errors for key/model issues.
  */
@@ -77,26 +100,58 @@ export async function withGeminiRetry(fn, { envVarName, modelName, maxRetries = 
 
       // Never retry invalid credentials; stop immediately with a safe message.
       if (isInvalidKeyError(status, message)) {
-        throw new Error(
+        const errOut = new Error(
           "Gemini API rejected GEMINI_API_KEY in server/.env as invalid. Please check your key and stop."
         );
+        errOut.status = 502;
+        errOut.expose = true;
+        throw errOut;
       }
 
       if (isModelNotFoundError(status, message)) {
-        throw new Error(
+        const errOut = new Error(
           `Model "${modelName}" was not found or may be retired. Update ${envVarName} in server/.env.`
         );
+        errOut.status = 502;
+        errOut.expose = true;
+        throw errOut;
       }
 
-      if (isRateLimitError(status, message) && attempt < maxRetries) {
-        const delayMs = 2000 * Math.pow(2, attempt);
-        console.warn(`rate limited, retrying in ${delayMs / 1000}s...`);
-        await sleep(delayMs);
-        continue;
+      // Fail fast on per-request timeout so the chat endpoint never hangs across retries.
+      if (isTimeoutError(err, status, message)) {
+        const errOut = new Error("The model is taking too long, please try again");
+        errOut.status = 504;
+        errOut.expose = true;
+        throw errOut;
+      }
+
+      if (isRateLimitError(status, message) || isTransientServiceError(status, message)) {
+        const is429 = isRateLimitError(status, message);
+        if (attempt < maxRetries) {
+          const delayMs = 2000 * Math.pow(2, attempt);
+          console.warn(
+            `${is429 ? "rate limited" : "temporary 503 unavailable"}, retrying in ${delayMs / 1000}s...`
+          );
+          await sleep(delayMs);
+          continue;
+        }
+        const errOut = new Error(
+          is429
+            ? "AI service rate limit exceeded. Please try again shortly."
+            : "AI service is temporarily overloaded (503). Please try again shortly."
+        );
+        errOut.status = is429 ? 429 : 503;
+        errOut.expose = true;
+        throw errOut;
       }
 
       // Surface only the concise reason so secrets or request configs are never leaked.
-      throw new Error(`Gemini API request failed (${status ?? "error"}): ${message.split("\n")[0]}`);
+      const errOut = new Error(
+        `Gemini API request failed (${status ?? "error"}): ${message.split("\n")[0]}`
+      );
+      errOut.status = 502;
+      errOut.expose = true;
+      throw errOut;
     }
   }
 }

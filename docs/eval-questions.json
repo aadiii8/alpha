@@ -1,0 +1,58 @@
+[
+  {
+    "id": "q1",
+    "question": "What are the six curriculum modules of the LangGraph playlist?",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["foundations", "Agentic RAG", "production"],
+    "notes": "Single-location (Page 1): Playlist assessment lists the six modules."
+  },
+  {
+    "id": "q2",
+    "question": "What are the core concepts of LangGraph mentioned in the document?",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["nodes", "edges", "state", "persistence"],
+    "notes": "Single-location (Page 1): LangGraph concepts paragraph."
+  },
+  {
+    "id": "q3",
+    "question": "What does the export note say about inline image-search visual components and interactive UI elements?",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["text descriptions", "widgets"],
+    "notes": "Single-location (Page 3): Export note paragraph."
+  },
+  {
+    "id": "q4",
+    "question": "What is the key caveat about learning LangGraph alone, and how does the document define Applied AI and AI Engineering?",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["system design", "Applied AI", "AI Engineering"],
+    "notes": "Multi-page (Page 1 + Page 2): Combines Page 1 caveat with Page 2 definitions."
+  },
+  {
+    "id": "q5",
+    "question": "Which career roles are listed for combining Python, FastAPI, PostgreSQL, and Docker, and what are the six steps in the suggested learning order?",
+    "expectedBehavior": "answer",
+    "expectedKeywords": ["Agentic AI Engineer", "PyTorch", "Docker"],
+    "notes": "Multi-page (Page 1 + Page 2): Page 1 Career direction + Page 2 Suggested learning order."
+  },
+  {
+    "id": "q6",
+    "question": "Who invented the World Wide Web and what is the boiling point of water at sea level?",
+    "expectedBehavior": "refuse",
+    "expectedKeywords": [],
+    "notes": "Out-of-domain refusal: completely unrelated to the PDF."
+  },
+  {
+    "id": "q7",
+    "question": "What is the monthly subscription price of LangGraph Cloud Plus and which LangGraph version number is taught in the playlist?",
+    "expectedBehavior": "refuse",
+    "expectedKeywords": [],
+    "notes": "Near-miss in-domain refusal: mentions LangGraph and playlist, but pricing and version number are absent."
+  },
+  {
+    "id": "q8",
+    "question": "How many GitHub stars does LangChain have and what is the token context window size of GPT-4o?",
+    "expectedBehavior": "refuse",
+    "expectedKeywords": [],
+    "notes": "Near-miss in-domain refusal: mentions LangChain and context window, but stars and GPT-4o specs are absent."
+  }
+]
