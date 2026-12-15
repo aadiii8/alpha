@@ -3,13 +3,13 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { env } from "../config/env.js";
-import { getGeminiClient, sleep } from "../config/gemini.js";
-import { closePool, query } from "../db/pool.js";
-import { saveDocumentWithChunks } from "../db/queries.js";
-import { chunkPages } from "../services/chunker.js";
-import { getLowestThinkingLevel } from "../services/llm.js";
-import { parsePdf } from "../services/parser.js";
+import { env } from "../src/config/env.js";
+import { getGeminiClient, sleep } from "../src/config/gemini.js";
+import { closePool, query } from "../src/db/pool.js";
+import { saveDocumentWithChunks } from "../src/db/queries.js";
+import { chunkPages } from "../src/services/chunker.js";
+import { getLowestThinkingLevel } from "../src/services/llm.js";
+import { parsePdf } from "../src/services/parser.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

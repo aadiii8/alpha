@@ -171,7 +171,7 @@ node poc/run.js path/to/file.pdf "Your question here"
 - [x] **Phase 6:** Answer generation (prompt, LLM call, citations, "not found" handling)
 - [x] **Phase 7:** Frontend (chat UI, upload panel, document list)
 - [x] **Phase 8:** Advanced features (streaming, source chips, multi-doc, chat history)
-- [ ] **Phase 9:** Testing and evaluation (test question set, chunk size comparison)
+- [x] **Phase 9:** Testing and evaluation (test question set, chunk size comparison)
 - [ ] **Phase 10:** Deployment and documentation
 
 ---
@@ -184,4 +184,4 @@ node poc/run.js path/to/file.pdf "Your question here"
 - [Phase 2 POC Test Results](docs/phase2-test-results.md)
 - [Phases 5 & 6 Evaluation Results](docs/phase5-6-test-results.md)
 - [Phase 8 Streaming & History Results](docs/phase8-test-results.md)
-- [Phase 9 Retrieval Evaluation Report (WIP)](docs/phase9-evaluation.md)
+- [Phase 9 Evaluation Report](docs/phase9-evaluation.md)
