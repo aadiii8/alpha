@@ -1,8 +1,14 @@
 import crypto from "node:crypto";
+import { env } from "../config/env.js";
 import { parseDocument } from "./parser.js";
 import { chunkPages } from "./chunker.js";
 import { embedDocuments } from "./embedder.js";
-import { findDocumentByHash, saveDocumentWithChunks } from "../db/queries.js";
+import { ensureEmbedBudgetAvailable } from "./quota.js";
+import {
+  findDocumentByHash,
+  getTotalChunkCount,
+  saveDocumentWithChunks,
+} from "../db/queries.js";
 
 function createHttpError(status, message, extra = {}) {
   const err = new Error(message);
@@ -51,6 +57,16 @@ export async function ingestDocument(file) {
   if (chunks.length === 0) {
     throw createHttpError(422, "No text chunks could be extracted from this document.");
   }
+
+  const totalChunks = await getTotalChunkCount();
+  if (totalChunks + chunks.length > env.maxTotalChunks) {
+    throw createHttpError(
+      422,
+      `Storage limit reached (${totalChunks}/${env.maxTotalChunks} chunks stored). Delete an older document before uploading more.`
+    );
+  }
+
+  ensureEmbedBudgetAvailable(chunks.length);
 
   const vectors = await embedDocuments(chunks.map((c) => c.text));
   const chunksWithEmbeddings = chunks.map((chunk, index) => ({

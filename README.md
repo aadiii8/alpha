@@ -10,6 +10,16 @@ Alpha is a Retrieval-Augmented Generation (RAG) knowledge assistant built as a 3
   > *Note:* Because there is no login/authentication yet, chat history is shared across anyone using the same deployment (per-user isolation is a future improvement).
 - **Strict Grounding & Refusal:** Out-of-scope questions return `"I could not find this in the document."` in a distinct muted card instead of hallucinating.
 - **Responsive Dark UI:** Fixed desktop sidebar and slide-over mobile drawer.
+- **Production Hardening (Phase 10):** Single-service production bundle serving (`client/dist`), optional `ACCESS_KEY` (`x-access-key` header + `sessionStorage` prompt), Helmet CSP headers, IP rate limits, daily chat/embedding caps, and DB chunk caps.
+
+---
+
+## Live Deployment
+
+- **Live URL:** `<add-your-render-url-here>` *(e.g. `https://alpha-rag-assistant.onrender.com` — see [DEPLOYMENT.md](DEPLOYMENT.md) for step-by-step Neon + Render setup)*
+- **Security Notes:**
+  - Setting `ACCESS_KEY` in Render locks all `/api/*` endpoints behind an `x-access-key` header (constant-time SHA-256 comparison) while keeping `/health` open for uptime checks. Leave `ACCESS_KEY` empty locally to disable the gate in development.
+  - Built-in safeguards (`RATE_LIMIT_*`, `DAILY_CHAT_LIMIT=200`, `DAILY_EMBED_BUDGET=600`, `MAX_TOTAL_CHUNKS=3000`) protect your free-tier Gemini quota and Neon storage from abuse. Never commit secrets or `.env` files to git.
 
 ---
 
@@ -123,6 +133,7 @@ npm run test:stream
 npm run test:edge       # ~9 live embedding calls (Phase 9 edge-case tests)
 npm run eval:retrieval  # 0 live calls once cached (Experiments A & B)
 npm run eval:answers    # Resumable Experiment C (~40 query embeddings if docs cached)
+npm run test:security   # Production serving, access key, Helmet, rate limits & caps (~1 embed call)
 ```
 
 ### Start the Frontend Client
@@ -185,3 +196,4 @@ node poc/run.js path/to/file.pdf "Your question here"
 - [Phases 5 & 6 Evaluation Results](docs/phase5-6-test-results.md)
 - [Phase 8 Streaming & History Results](docs/phase8-test-results.md)
 - [Phase 9 Evaluation Report](docs/phase9-evaluation.md)
+- [Deployment Guide (Render + Neon)](DEPLOYMENT.md)

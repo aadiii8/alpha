@@ -37,7 +37,7 @@ function readSavedId() {
 /**
  * Manages streaming chat messages, persistent conversation history, and follow-up state.
  */
-export function useChat() {
+export function useChat(authVersion = 0) {
   const [conversations, setConversations] = useState([]);
   const [activeConversationId, setActiveConversationId] = useState(null);
   const [isLoadingChats, setIsLoadingChats] = useState(true);
@@ -53,7 +53,9 @@ export function useChat() {
       setConversations(list);
       return list;
     } catch (err) {
-      setChatsError(err.message);
+      if (err.status !== 401) {
+        setChatsError(err.message);
+      }
       return [];
     }
   }, []);
@@ -78,7 +80,9 @@ export function useChat() {
         }))
       );
     } catch (err) {
-      setChatsError(err.message);
+      if (err.status !== 401) {
+        setChatsError(err.message);
+      }
       saveActiveId(null);
     }
   }, []);
@@ -98,7 +102,7 @@ export function useChat() {
           saveActiveId(null);
         }
       } catch (err) {
-        if (mounted) setChatsError(err.message);
+        if (mounted && err.status !== 401) setChatsError(err.message);
       } finally {
         if (mounted) setIsLoadingChats(false);
       }
@@ -108,7 +112,7 @@ export function useChat() {
       mounted = false;
       abortRef.current?.abort();
     };
-  }, [selectConversation]);
+  }, [authVersion, selectConversation]);
 
   const startNewChat = useCallback(() => {
     if (isAsking) return;

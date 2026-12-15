@@ -17,7 +17,9 @@ This reference lists the core tools, platforms, and libraries used across the pr
 ## Backend
 - **Express:** Handles HTTP routing, request parsing, and JSON responses for the REST API.
 - **Multer (Added in Phase 4):** Receives uploaded PDF, TXT, and DOCX files in memory (`memoryStorage`) via `multipart/form-data` requests without writing temp files to disk.
-- **CORS (optional for cross-origin production deployment):** Not needed locally because Vite proxies `/api` directly to `http://localhost:5000`.
+- **Helmet (Added in Phase 10):** Sets HTTP security headers and a React-compatible Content Security Policy (CSP) without leaking stack traces or server details.
+- **express-rate-limit (Added in Phase 10):** Applies sliding-window per-IP rate limits (`/api`, `/api/chat*`, `/api/documents`) behind Render's `trust proxy`.
+- **Render Web Service & Blueprint (`render.yaml`, Added in Phase 10):** Serves both the Express API and built React `client/dist` bundle from one origin on Render's free plan (no CORS package needed).
 
 ## Document Parsing (Added in Phases 2 & 4)
 - **pdfjs-dist:** Extracts text reliably page by page from PDF files using Mozilla's PDF.js engine (`pdfjs-dist/legacy/build/pdf.mjs`) so citations map accurately to page numbers.
@@ -37,5 +39,5 @@ This reference lists the core tools, platforms, and libraries used across the pr
 
 ## Development, Testing & Evaluation
 - **Git:** Tracks code changes cleanly across all 10 project phases.
-- **npm:** Installs and manages frontend and backend dependencies and runs project scripts (`db:migrate`, `db:smoke`, `test:ingest`, `test:chat`, `test:stream`, `test:edge`, `eval:retrieval`, `eval:answers`).
+- **npm:** Installs and manages frontend and backend dependencies and runs project scripts (`db:migrate`, `db:smoke`, `test:ingest`, `test:chat`, `test:stream`, `test:edge`, `test:security`, `eval:retrieval`, `eval:answers`).
 - **Custom RAG Evaluation Scripts (Added in Phase 9):** Standalone plain-JS scripts in `server/scripts/` (`eval-retrieval.js`, `eval-answers.js`, `edge-tests.js`) that measure `Hit@k`, `MRR`, similarity threshold curves, LLM-as-judge groundedness, TTFT latency, and adversarial edge cases without third-party evaluation frameworks.

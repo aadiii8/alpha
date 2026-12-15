@@ -9,6 +9,8 @@ import {
 import { retrieveContext } from "../services/retriever.js";
 import { generateAnswer, NOT_FOUND_MESSAGE, streamAnswer } from "../services/llm.js";
 import { condenseQuestion } from "../services/condense.js";
+import { consumeDailyChatQuota } from "../services/quota.js";
+import { chatRateLimiter } from "../middleware/security.js";
 import { isValidUuid } from "./conversations.js";
 
 const MAX_QUESTION_LENGTH = 1000;
@@ -81,7 +83,7 @@ function validateChatRequest(body) {
   return { question, documentIds, conversationId };
 }
 
-router.post("/chat", async (req, res, next) => {
+router.post("/chat", chatRateLimiter, async (req, res, next) => {
   try {
     const parsed = validateChatRequest(req.body);
     if (parsed.error) {
@@ -93,6 +95,8 @@ router.post("/chat", async (req, res, next) => {
     if (!docsExist) {
       return res.status(400).json({ error: "Upload a document first" });
     }
+
+    consumeDailyChatQuota();
 
     const { chunks, topScore } = await retrieveContext(question, {
       k: 5,
@@ -130,7 +134,7 @@ router.post("/chat", async (req, res, next) => {
   }
 });
 
-router.post("/chat/stream", async (req, res, next) => {
+router.post("/chat/stream", chatRateLimiter, async (req, res, next) => {
   try {
     const parsed = validateChatRequest(req.body);
     if (parsed.error) {
@@ -142,6 +146,8 @@ router.post("/chat/stream", async (req, res, next) => {
     if (!docsExist) {
       return res.status(400).json({ error: "Upload a document first" });
     }
+
+    consumeDailyChatQuota();
 
     let activeConversationId = conversationId;
     let history = [];

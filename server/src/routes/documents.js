@@ -3,6 +3,7 @@ import express from "express";
 import multer from "multer";
 import { ingestDocument } from "../services/ingest.js";
 import { deleteDocument, listDocuments } from "../db/queries.js";
+import { uploadRateLimiter } from "../middleware/security.js";
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = new Set([".pdf", ".txt", ".docx"]);
@@ -45,7 +46,7 @@ function handleSingleUpload(req, res, next) {
   });
 }
 
-router.post("/documents", handleSingleUpload, async (req, res, next) => {
+router.post("/documents", uploadRateLimiter, handleSingleUpload, async (req, res, next) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: "No file uploaded. Use multipart field 'file'." });

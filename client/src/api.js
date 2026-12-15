@@ -1,3 +1,46 @@
+const ACCESS_KEY_STORAGE = "alpha.accessKey";
+const authListeners = new Set();
+
+export function getStoredAccessKey() {
+  try {
+    return sessionStorage.getItem(ACCESS_KEY_STORAGE) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function setStoredAccessKey(key) {
+  try {
+    if (key) {
+      sessionStorage.setItem(ACCESS_KEY_STORAGE, key);
+    } else {
+      sessionStorage.removeItem(ACCESS_KEY_STORAGE);
+    }
+  } catch {
+    // Ignore storage failures in restricted contexts.
+  }
+}
+
+export function subscribeAuthRequired(listener) {
+  authListeners.add(listener);
+  return () => authListeners.delete(listener);
+}
+
+function notifyAuthRequired(message) {
+  for (const listener of authListeners) {
+    listener(message);
+  }
+}
+
+function withAccessKeyHeaders(extraHeaders = {}) {
+  const key = getStoredAccessKey();
+  if (!key) return extraHeaders;
+  return {
+    ...extraHeaders,
+    "x-access-key": key,
+  };
+}
+
 /**
  * Normalized API error carrying HTTP status so UI components can display clear feedback.
  */
@@ -13,7 +56,10 @@ export class ApiError extends Error {
 async function requestJson(url, options = {}) {
   let response;
   try {
-    response = await fetch(url, options);
+    response = await fetch(url, {
+      ...options,
+      headers: withAccessKeyHeaders(options.headers),
+    });
   } catch {
     throw new ApiError("Could not reach the Alpha server. Make sure the backend is running.", 0);
   }
@@ -27,10 +73,42 @@ async function requestJson(url, options = {}) {
 
   if (!response.ok) {
     const message = body?.error || `Request failed with status ${response.status}.`;
+    if (response.status === 401) {
+      notifyAuthRequired(message);
+    }
     throw new ApiError(message, response.status, body);
   }
 
   return body;
+}
+
+export async function verifyAccessKey(candidateKey) {
+  const trimmed = candidateKey.trim();
+  if (!trimmed) {
+    throw new ApiError("Please enter an access key.", 401);
+  }
+
+  let response;
+  try {
+    response = await fetch("/api/documents", {
+      headers: { "x-access-key": trimmed },
+    });
+  } catch {
+    throw new ApiError("Could not reach the Alpha server. Make sure the backend is running.", 0);
+  }
+
+  if (response.status === 401) {
+    const body = await response.json().catch(() => null);
+    throw new ApiError(body?.error || "Invalid access key.", 401, body);
+  }
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new ApiError(body?.error || `Request failed with status ${response.status}.`, response.status, body);
+  }
+
+  setStoredAccessKey(trimmed);
+  return true;
 }
 
 export async function fetchDocuments() {
@@ -112,7 +190,7 @@ export async function streamQuestion({
   try {
     response = await fetch("/api/chat/stream", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: withAccessKeyHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ question, documentIds, conversationId }),
       signal,
     });
@@ -128,11 +206,11 @@ export async function streamQuestion({
     } catch {
       body = null;
     }
-    throw new ApiError(
-      body?.error || `Request failed with status ${response.status}.`,
-      response.status,
-      body
-    );
+    const message = body?.error || `Request failed with status ${response.status}.`;
+    if (response.status === 401) {
+      notifyAuthRequired(message);
+    }
+    throw new ApiError(message, response.status, body);
   }
 
   if (!response.body) {

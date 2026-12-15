@@ -9,6 +9,22 @@ const REQUIRED_VARS = [
 const DEFAULT_SIMILARITY_THRESHOLD = 0.58;
 const DEFAULT_CHUNK_SIZE = 800;
 const DEFAULT_CHUNK_OVERLAP = 120;
+const DEFAULT_RATE_LIMIT_GENERAL_MAX = 100;
+const DEFAULT_RATE_LIMIT_CHAT_MAX = 20;
+const DEFAULT_RATE_LIMIT_UPLOAD_MAX = 5;
+const DEFAULT_DAILY_CHAT_LIMIT = 200;
+const DEFAULT_DAILY_EMBED_BUDGET = 600;
+const DEFAULT_MAX_TOTAL_CHUNKS = 3000;
+
+function parsePositiveInt(name, fallback) {
+  const raw = process.env[name]?.trim();
+  if (!raw) return fallback;
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    throw new Error(`Environment variable ${name} must be a positive integer.`);
+  }
+  return parsed;
+}
 
 /**
  * Validates required environment variables at startup without ever printing their values.
@@ -35,22 +51,25 @@ export function loadEnv() {
     throw new Error("Environment variable SIMILARITY_THRESHOLD must be a number between 0 and 1.");
   }
 
-  const chunkSize = process.env.CHUNK_SIZE?.trim()
-    ? Number(process.env.CHUNK_SIZE)
-    : DEFAULT_CHUNK_SIZE;
-  const chunkOverlap = process.env.CHUNK_OVERLAP?.trim()
-    ? Number(process.env.CHUNK_OVERLAP)
-    : DEFAULT_CHUNK_OVERLAP;
-
-  if (!Number.isInteger(chunkSize) || chunkSize < 100) {
+  const chunkSize = parsePositiveInt("CHUNK_SIZE", DEFAULT_CHUNK_SIZE);
+  if (chunkSize < 100) {
     throw new Error("Environment variable CHUNK_SIZE must be an integer >= 100.");
   }
+
+  const rawOverlap = process.env.CHUNK_OVERLAP?.trim();
+  const chunkOverlap = rawOverlap ? Number(rawOverlap) : DEFAULT_CHUNK_OVERLAP;
   if (!Number.isInteger(chunkOverlap) || chunkOverlap < 0 || chunkOverlap >= chunkSize) {
     throw new Error("Environment variable CHUNK_OVERLAP must be an integer >= 0 and < CHUNK_SIZE.");
   }
 
+  const nodeEnv = process.env.NODE_ENV?.trim() || "development";
+  const accessKey = process.env.ACCESS_KEY?.trim() || null;
+
   return Object.freeze({
+    nodeEnv,
+    isProduction: nodeEnv === "production",
     port,
+    accessKey,
     databaseUrl: process.env.DATABASE_URL.trim(),
     geminiApiKey: process.env.GEMINI_API_KEY.trim(),
     embeddingModel: process.env.EMBEDDING_MODEL.trim(),
@@ -58,6 +77,12 @@ export function loadEnv() {
     similarityThreshold,
     chunkSize,
     chunkOverlap,
+    rateLimitGeneralMax: parsePositiveInt("RATE_LIMIT_GENERAL_MAX", DEFAULT_RATE_LIMIT_GENERAL_MAX),
+    rateLimitChatMax: parsePositiveInt("RATE_LIMIT_CHAT_MAX", DEFAULT_RATE_LIMIT_CHAT_MAX),
+    rateLimitUploadMax: parsePositiveInt("RATE_LIMIT_UPLOAD_MAX", DEFAULT_RATE_LIMIT_UPLOAD_MAX),
+    dailyChatLimit: parsePositiveInt("DAILY_CHAT_LIMIT", DEFAULT_DAILY_CHAT_LIMIT),
+    dailyEmbedBudget: parsePositiveInt("DAILY_EMBED_BUDGET", DEFAULT_DAILY_EMBED_BUDGET),
+    maxTotalChunks: parsePositiveInt("MAX_TOTAL_CHUNKS", DEFAULT_MAX_TOTAL_CHUNKS),
   });
 }
 

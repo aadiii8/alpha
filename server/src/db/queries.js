@@ -157,6 +157,16 @@ export async function hasMatchingDocuments(documentIds = null) {
 }
 
 /**
+ * Returns total chunks currently stored across all documents (for Neon storage protection).
+ */
+export async function getTotalChunkCount() {
+  const result = await query(
+    "SELECT COALESCE(SUM(chunk_count), 0)::int AS total FROM documents;"
+  );
+  return Number(result.rows[0]?.total ?? 0);
+}
+
+/**
  * Deletes a document by ID (child chunks are removed automatically via ON DELETE CASCADE).
  */
 export async function deleteDocument(id) {

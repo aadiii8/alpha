@@ -1,11 +1,24 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Sidebar from "./components/Sidebar.jsx";
 import ChatWindow from "./components/ChatWindow.jsx";
+import AccessKeyScreen from "./components/AccessKeyScreen.jsx";
+import { subscribeAuthRequired } from "./api.js";
 import { useDocuments } from "./hooks/useDocuments.js";
 import { useChat } from "./hooks/useChat.js";
 
 export default function App() {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [needsAccessKey, setNeedsAccessKey] = useState(false);
+  const [authErrorMessage, setAuthErrorMessage] = useState("");
+  const [authVersion, setAuthVersion] = useState(0);
+  const [showWakeupBanner, setShowWakeupBanner] = useState(false);
+
+  useEffect(() => {
+    return subscribeAuthRequired((message) => {
+      setAuthErrorMessage(message || "Access key required.");
+      setNeedsAccessKey(true);
+    });
+  }, []);
 
   const {
     documents,
@@ -22,7 +35,7 @@ export default function App() {
     toggleSelect,
     selectAll,
     clearSelection,
-  } = useDocuments();
+  } = useDocuments(authVersion);
 
   const {
     conversations,
@@ -39,50 +52,86 @@ export default function App() {
     selectConversation,
     handleRenameConversation,
     handleDeleteConversation,
-  } = useChat();
+  } = useChat(authVersion);
+
+  // Show a gentle free-tier wake-up hint whenever the initial load takes more than 2.5 seconds.
+  useEffect(() => {
+    if (!isLoadingDocs || needsAccessKey) {
+      setShowWakeupBanner(false);
+      return;
+    }
+    const timer = setTimeout(() => setShowWakeupBanner(true), 2500);
+    return () => clearTimeout(timer);
+  }, [isLoadingDocs, needsAccessKey]);
+
+  const handleAccessUnlocked = () => {
+    setNeedsAccessKey(false);
+    setAuthErrorMessage("");
+    setAuthVersion((v) => v + 1);
+  };
+
+  if (needsAccessKey) {
+    return (
+      <AccessKeyScreen
+        initialMessage={authErrorMessage}
+        onUnlocked={handleAccessUnlocked}
+      />
+    );
+  }
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-slate-950 text-slate-100">
-      <Sidebar
-        isOpenMobile={isMobileSidebarOpen}
-        onCloseMobile={() => setIsMobileSidebarOpen(false)}
-        documents={documents}
-        selectedIds={selectedIds}
-        isLoadingDocs={isLoadingDocs}
-        docsError={docsError}
-        isUploading={isUploading}
-        uploadError={uploadError}
-        deletingId={deletingId}
-        onClearUploadError={clearUploadError}
-        onClearDocsError={clearDocsError}
-        onUpload={handleUpload}
-        onDelete={handleDelete}
-        onToggleSelect={toggleSelect}
-        onSelectAll={selectAll}
-        onClearSelection={clearSelection}
-        conversations={conversations}
-        activeConversationId={activeConversationId}
-        isLoadingChats={isLoadingChats}
-        chatsError={chatsError}
-        isAsking={isAsking}
-        onClearChatsError={clearChatsError}
-        onNewChat={startNewChat}
-        onSelectChat={selectConversation}
-        onRenameChat={handleRenameConversation}
-        onDeleteChat={handleDeleteConversation}
-      />
+    <div className="flex h-screen w-full flex-col overflow-hidden bg-slate-950 text-slate-100">
+      {showWakeupBanner && (
+        <div
+          role="status"
+          className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-1.5 text-center text-xs text-amber-200"
+        >
+          Server is waking up, this can take up to a minute on the free plan.
+        </div>
+      )}
 
-      <ChatWindow
-        messages={messages}
-        isAsking={isAsking}
-        totalDocuments={documents.length}
-        selectedCount={selectedIds.length}
-        onSendQuestion={(question) => sendQuestion(question, selectedIds)}
-        onRetryMessage={(messageId) => retryMessage(messageId, selectedIds)}
-        onStopGenerating={stopGenerating}
-        onClearChat={startNewChat}
-        onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
-      />
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        <Sidebar
+          isOpenMobile={isMobileSidebarOpen}
+          onCloseMobile={() => setIsMobileSidebarOpen(false)}
+          documents={documents}
+          selectedIds={selectedIds}
+          isLoadingDocs={isLoadingDocs}
+          docsError={docsError}
+          isUploading={isUploading}
+          uploadError={uploadError}
+          deletingId={deletingId}
+          onClearUploadError={clearUploadError}
+          onClearDocsError={clearDocsError}
+          onUpload={handleUpload}
+          onDelete={handleDelete}
+          onToggleSelect={toggleSelect}
+          onSelectAll={selectAll}
+          onClearSelection={clearSelection}
+          conversations={conversations}
+          activeConversationId={activeConversationId}
+          isLoadingChats={isLoadingChats}
+          chatsError={chatsError}
+          isAsking={isAsking}
+          onClearChatsError={clearChatsError}
+          onNewChat={startNewChat}
+          onSelectChat={selectConversation}
+          onRenameChat={handleRenameConversation}
+          onDeleteChat={handleDeleteConversation}
+        />
+
+        <ChatWindow
+          messages={messages}
+          isAsking={isAsking}
+          totalDocuments={documents.length}
+          selectedCount={selectedIds.length}
+          onSendQuestion={(question) => sendQuestion(question, selectedIds)}
+          onRetryMessage={(messageId) => retryMessage(messageId, selectedIds)}
+          onStopGenerating={stopGenerating}
+          onClearChat={startNewChat}
+          onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
+        />
+      </div>
     </div>
   );
 }

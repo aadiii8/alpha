@@ -1,0 +1,14 @@
+{
+  "name": "alpha",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Alpha — Grounded RAG Knowledge Assistant (React + Express + PostgreSQL pgvector)",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "npm --prefix client install && npm --prefix client run build && npm --prefix server install",
+    "start": "npm --prefix server start"
+  }
+}

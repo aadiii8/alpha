@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: alpha-rag-assistant
+    runtime: node
+    plan: free
+    buildCommand: npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ACCESS_KEY
+        sync: false
+      - key: EMBEDDING_MODEL
+        value: gemini-embedding-001
+      - key: LLM_MODEL
+        value: gemini-3.5-flash-lite
+      - key: SIMILARITY_THRESHOLD
+        value: "0.58"
+      - key: CHUNK_SIZE
+        value: "800"
+      - key: CHUNK_OVERLAP
+        value: "120"
+      - key: DAILY_CHAT_LIMIT
+        value: "200"
+      - key: DAILY_EMBED_BUDGET
+        value: "600"
+      - key: MAX_TOTAL_CHUNKS
+        value: "3000"
+      - key: RATE_LIMIT_GENERAL_MAX
+        value: "100"
+      - key: RATE_LIMIT_CHAT_MAX
+        value: "20"
+      - key: RATE_LIMIT_UPLOAD_MAX
+        value: "5"

@@ -1,4 +1,5 @@
 import { getGeminiClient, sleep, withGeminiRetry } from "../config/gemini.js";
+import { consumeEmbedBudget } from "./quota.js";
 
 export const EMBEDDING_DIMENSION = 768;
 const BATCH_SIZE = 25;
@@ -23,6 +24,7 @@ function getEmbeddingModel() {
 
 const geminiEmbedder = {
   async embedBatch(texts, taskType) {
+    consumeEmbedBudget(texts.length);
     const client = getGeminiClient();
     const model = getEmbeddingModel();
 

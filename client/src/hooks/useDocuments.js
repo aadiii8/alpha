@@ -4,7 +4,7 @@ import { deleteDocument, fetchDocuments, uploadDocument } from "../api.js";
 /**
  * Manages uploaded documents, active chat scope checkboxes, and upload/delete actions.
  */
-export function useDocuments() {
+export function useDocuments(authVersion = 0) {
   const [documents, setDocuments] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
   const [isLoadingDocs, setIsLoadingDocs] = useState(true);
@@ -32,15 +32,18 @@ export function useDocuments() {
           : [...retained, ...newlyAdded];
       });
     } catch (err) {
-      setDocsError(err.message);
+      if (err.status !== 401) {
+        setDocsError(err.message);
+      }
     } finally {
       setIsLoadingDocs(false);
     }
   }, [isLoadingDocs]);
 
   useEffect(() => {
+    setIsLoadingDocs(true);
     refreshDocuments({ preserveSelection: false });
-  }, []);
+  }, [authVersion]);
 
   const handleUpload = useCallback(
     async (file) => {

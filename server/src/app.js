@@ -1,14 +1,30 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import express from "express";
+import { env } from "./config/env.js";
 import { query } from "./db/pool.js";
+import {
+  generalApiLimiter,
+  requireAccessKey,
+  securityHeaders,
+} from "./middleware/security.js";
 import documentsRouter from "./routes/documents.js";
 import chatRouter from "./routes/chat.js";
 import conversationsRouter from "./routes/conversations.js";
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const CLIENT_DIST_DIR = path.resolve(__dirname, "..", "..", "client", "dist");
+
 export function createApp() {
   const app = express();
 
-  app.use(express.json());
+  // Respect X-Forwarded-* headers behind Render's reverse proxy so IP rate limiting works accurately.
+  app.set("trust proxy", 1);
+  app.use(securityHeaders);
+  app.use(express.json({ limit: "32kb" }));
 
+  // Keep health probes open (without ACCESS_KEY) for Render and uptime monitors.
   app.get("/health", (req, res) => {
     res.json({ status: "ok" });
   });
@@ -36,13 +52,28 @@ export function createApp() {
     }
   });
 
+  app.use("/api", requireAccessKey, generalApiLimiter);
   app.use("/api", documentsRouter);
   app.use("/api", chatRouter);
   app.use("/api", conversationsRouter);
+  app.use("/api", (req, res) => {
+    res.status(404).json({ error: "API route not found." });
+  });
+
+  // Single-service production mode: serve built Vite assets and SPA fallback for client routes.
+  if (env.isProduction) {
+    app.use(express.static(CLIENT_DIST_DIR));
+    app.get(/^(?!\/api(?:\/|$)).*/, (req, res) => {
+      res.sendFile(path.join(CLIENT_DIST_DIR, "index.html"));
+    });
+  }
 
   // Centralized error handler that never leaks secrets, connection strings, or stack traces.
   app.use((err, req, res, next) => {
     console.error("Unhandled server error:", err.message);
+    if (err.type === "entity.too.large") {
+      return res.status(413).json({ error: "Request body exceeds the maximum size limit." });
+    }
     const status = Number.isInteger(err.status) ? err.status : 500;
     const isClientOrSafeError = (status >= 400 && status < 500) || err.expose === true;
     const message = isClientOrSafeError ? err.message : "Internal server error";

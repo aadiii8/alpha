@@ -48,9 +48,9 @@
 D:\vibecoding\alpha\
 ├── client/                  # Vite + React + Tailwind CSS frontend
 │   ├── src/
-│   │   ├── components/      # Sidebar, UploadPanel, ChatList, DocumentList, ChatWindow, MessageBubble, SourceChips
+│   │   ├── components/      # Sidebar, UploadPanel, ChatList, DocumentList, ChatWindow, MessageBubble, SourceChips, AccessKeyScreen
 │   │   ├── hooks/           # useDocuments.js, useChat.js
-│   │   ├── api.js           # Fetch wrappers & SSE stream client with normalized ApiError
+│   │   ├── api.js           # Fetch wrappers & SSE stream client with x-access-key support
 │   │   ├── App.jsx
 │   │   ├── index.css
 │   │   └── main.jsx
@@ -58,20 +58,21 @@ D:\vibecoding\alpha\
 │   ├── package.json
 │   └── vite.config.js       # Proxies /api to http://localhost:5000
 ├── server/                  # Node.js + Express backend (ES modules)
-│   ├── scripts/             # Verification & eval scripts (db-smoke, ingest-test, chat-test, stream-test, eval-retrieval, eval-answers, edge-tests)
+│   ├── scripts/             # Verification & eval scripts (db-smoke, ingest, chat, stream, eval-retrieval, eval-answers, edge-tests, security-test)
 │   ├── src/
 │   │   ├── config/          # Environment validation & AI provider configuration
 │   │   ├── db/              # pg Pool, schema.sql, migrate.js, and plain-SQL queries.js
+│   │   ├── middleware/      # security.js (Helmet CSP, ACCESS_KEY guard, express-rate-limit)
 │   │   ├── routes/          # Express route handlers (documents.js, chat.js, conversations.js)
-│   │   ├── services/        # Core RAG modules (parser, chunker, embedder, ingest, retriever, condense, llm)
-│   │   ├── app.js           # Express app setup, routes, and error middleware
+│   │   ├── services/        # Core RAG modules (parser, chunker, embedder, ingest, retriever, condense, llm, quota)
+│   │   ├── app.js           # Express app setup, security headers, API routes, production static SPA fallback
 │   │   └── index.js         # Server listener and graceful pool shutdown
 │   ├── .env.example
 │   └── package.json
 ├── docs/
 │   ├── charts/              # Phase 9 evaluation charts (PNG)
 │   ├── eval-results/        # Raw JSON outputs from Phase 9 experiments
-│   ├── screenshots/         # Phase 7 & 8 UI verification screenshots
+│   ├── screenshots/         # Phase 7, 8 & 10 UI verification screenshots
 │   ├── architecture.md      # Diagrams, DB schema, and REST API endpoints
 │   ├── eval-questions.json  # Legacy Phase 5-6 evaluation question set
 │   ├── eval-set.json        # Phase 9 36-question multi-document evaluation set
@@ -81,8 +82,11 @@ D:\vibecoding\alpha\
 │   ├── phase9-evaluation.md # Phase 9 complete evaluation report (Experiments A-C & edge tests)
 │   └── tools.md             # Tools & libraries with one-line justifications
 ├── .gitignore
+├── DEPLOYMENT.md            # Step-by-step Neon + Render deployment and Demo Day guide
 ├── PROJECT_CONTEXT.md
-└── README.md
+├── README.md
+├── package.json             # Root build/start orchestration scripts and Node engines
+└── render.yaml              # Render Blueprint deployment spec
 ```
 
 ---

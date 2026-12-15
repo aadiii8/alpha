@@ -157,3 +157,25 @@ The React UI lives in `client/` and proxies `/api/*` requests directly to `http:
   - `DocumentList.jsx`: Displays file badges, page/chunk counts, relative timestamps, chat-scope checkboxes, and two-step inline delete confirmation.
   - `ChatWindow.jsx`: Header with scope summary & `Clear chat`, empty welcome card with clickable example questions, auto-scrolling message list (`aria-live="polite"`), bottom composer (`Enter` sends, `Shift+Enter` newline, `1000`-char limit), and `Stop generating` button.
   - `MessageBubble.jsx` & `SourceChips.jsx`: Progressive `react-markdown` rendering, `"Searched for: ..."` follow-up badge, distinct muted refusal cards (`Not found in your documents`), error bubbles with `Retry`, and clickable source chips expanding snippet + similarity percentage.
+  - `AccessKeyScreen.jsx`: Rendered automatically whenever `/api/*` returns `401`, storing the validated key in browser `sessionStorage` (never bundled in code).
+
+---
+
+## 6. Production Deployment & Hardening (Phase 10)
+
+```mermaid
+flowchart LR
+    U["User Browser (React SPA + x-access-key)"] --> R["Render Web Service (Express + Node)"]
+    subgraph Security["Express Middleware & Quotas"]
+      H["Helmet CSP + trust proxy"] --> A["ACCESS_KEY Guard (/api/*)"]
+      A --> RL["IP Rate Limiters (API / Chat / Upload)"]
+      RL --> Q["DAILY_CHAT_LIMIT, DAILY_EMBED_BUDGET, MAX_TOTAL_CHUNKS"]
+    end
+    R --> Static["NODE_ENV=production -> client/dist static + SPA fallback"]
+    R --> Security
+    Security --> N[("Neon PostgreSQL + pgvector")]
+    Security --> G["Gemini API (gemini-embedding-001 + gemini-3.5-flash-lite)"]
+```
+
+- **Same-origin single web service:** In `NODE_ENV=production`, Express serves `client/dist` directly and falls back to `index.html` for non-`/api` routes, eliminating cross-origin CORS configuration.
+- **Open health checks vs guarded APIs:** `GET /health` and `GET /health/db` sit before `requireAccessKey`, letting Render health checks and UptimeRobot monitor availability while `/api/*` enforces constant-time `x-access-key` verification when `ACCESS_KEY` is set.
