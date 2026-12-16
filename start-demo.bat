@@ -12,24 +12,31 @@ if not exist "server\.env" (
   exit /b 1
 )
 
-where docker >nul 2>&1
-if %ERRORLEVEL%==0 (
-  echo [1/4] Starting local PostgreSQL + pgvector container...
-  docker compose --env-file server\.env up -d
-  if errorlevel 1 (
-    echo [ERROR] Docker failed to start. Make sure Docker Desktop is open and running.
-    pause
-    exit /b 1
+node --env-file=server\.env -e "const u = new URL(process.env.DATABASE_URL); const h = u.hostname.replace(/^\[|\]$/g,'').toLowerCase(); process.exit(['localhost','127.0.0.1','::1'].includes(h) ? 0 : 2);" >nul 2>&1
+set IS_LOCAL_DB=%ERRORLEVEL%
+
+if "%IS_LOCAL_DB%"=="0" (
+  where docker >nul 2>&1
+  if !ERRORLEVEL!==0 (
+    echo [1/4] Starting local PostgreSQL + pgvector container...
+    docker compose --env-file server\.env up -d
+    if errorlevel 1 (
+      echo [ERROR] Docker failed to start. Make sure Docker Desktop is open and running.
+      pause
+      exit /b 1
+    )
+  ) else (
+    echo [1/4] Docker not found, checking for local PostgreSQL service...
+    powershell -NoProfile -Command "if (Get-Service *postgres* -ErrorAction SilentlyContinue | Where-Object {$_.Status -eq 'Running'}) { exit 0 } else { exit 1 }"
+    if errorlevel 1 (
+      echo [ERROR] Neither Docker Desktop nor a running PostgreSQL service was found.
+      echo         Use Neon DATABASE_URL in server\.env or install Docker Desktop.
+      pause
+      exit /b 1
+    )
   )
 ) else (
-  echo [1/4] Docker not found, checking for local PostgreSQL service...
-  powershell -NoProfile -Command "if (Get-Service *postgres* -ErrorAction SilentlyContinue | Where-Object {$_.Status -eq 'Running'}) { exit 0 } else { exit 1 }"
-  if errorlevel 1 (
-    echo [ERROR] Neither Docker Desktop nor a running PostgreSQL service was found.
-    echo         Install Docker Desktop: winget install Docker.DockerDesktop
-    pause
-    exit /b 1
-  )
+  echo [1/4] Remote DATABASE_URL detected ^(Neon^); skipping local Docker step...
 )
 
 echo [2/4] Waiting for database and verifying schema...
@@ -62,7 +69,7 @@ if not exist "client\dist\index.html" (
   echo [3/4] Built frontend bundle found in client\dist.
 )
 
-echo [4/4] Starting Alpha server in production mode (http://localhost:5000)...
+echo [4/4] Starting Alpha server in production mode ^(http://localhost:5000^)...
 powershell -NoProfile -Command "$env:NODE_ENV='production'; $env:ACCESS_KEY=''; $p = Start-Process -FilePath 'node' -ArgumentList '--env-file-if-exists=.env','src/index.js' -WorkingDirectory '%CD%\server' -WindowStyle Minimized -PassThru; Set-Content -Path '%CD%\demo-server.pid' -Value $p.Id"
 
 set APP_READY=0

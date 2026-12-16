@@ -10,10 +10,13 @@ if exist "demo-server.pid" (
 
 powershell -NoProfile -Command "$conns = Get-NetTCPConnection -LocalPort 5000 -State Listen -ErrorAction SilentlyContinue; foreach ($c in $conns) { Stop-Process -Id $c.OwningProcess -Force -ErrorAction SilentlyContinue }"
 
-where docker >nul 2>&1
+node --env-file=server\.env -e "const u = new URL(process.env.DATABASE_URL); const h = u.hostname.replace(/^\[|\]$/g,'').toLowerCase(); process.exit(['localhost','127.0.0.1','::1'].includes(h) ? 0 : 2);" >nul 2>&1
 if %ERRORLEVEL%==0 (
-  echo Stopping local PostgreSQL container (data volume preserved)...
-  docker compose --env-file server\.env stop
+  where docker >nul 2>&1
+  if %ERRORLEVEL%==0 (
+    echo Stopping local PostgreSQL container ^(data volume preserved^)...
+    docker compose --env-file server\.env stop
+  )
 )
 
 echo Alpha demo stopped cleanly.

@@ -117,13 +117,13 @@ npm run db:copy-from-neon  # Copy documents & chunks from NEON_DATABASE_URL to l
 
 ## Running Alpha Locally
 
-### Option 1: One-Click Windows Demo Launcher (Production Mode + Local DB)
-Double-click **`start-demo.bat`** in the repo root (or run it from terminal). It automatically:
-1. Starts local PostgreSQL (`docker compose --env-file server\.env up -d` or verifies running Postgres service).
+### Option 1: One-Click Windows Demo Launcher (Production Mode)
+Double-click **`start-demo.bat`** in the repo root (or run it from terminal). It works with **Neon cloud Postgres** (keep a phone hotspot ready as internet backup for Neon + Gemini during demos) OR local Docker Postgres:
+1. If `DATABASE_URL` is `localhost`, starts local PostgreSQL (`docker compose --env-file server\.env up -d` or running Postgres service); if remote (Neon), skips Docker automatically.
 2. Runs `npm --prefix server run db:migrate`.
-3. Builds `client/dist` if missing, starts Express in `NODE_ENV=production` with `ACCESS_KEY` unset locally, and opens `http://localhost:5000`.
+3. Builds `client/dist` if missing, starts Express in `NODE_ENV=production` with `ACCESS_KEY` blank locally, and opens `http://localhost:5000`.
 
-Run **`stop-demo.bat`** afterwards to shut down the server and pause the Postgres container while preserving uploaded documents.
+Run **`stop-demo.bat`** afterwards to shut down the server (and pause Docker if using a local database).
 
 ### Option 2: Manual Development Servers (Two Terminals)
 
