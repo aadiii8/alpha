@@ -74,9 +74,16 @@ cd ../client
 npm install
 ```
 
-### 3. Get Your Free Gemini API Key & Neon Database
+### 3. Choose Your Database (Local Docker PostgreSQL OR Neon Cloud) & Gemini Key
 1. **Gemini API Key:** Sign in to [Google AI Studio](https://aistudio.google.com) and create a free API key.
-2. **Neon PostgreSQL:** Create a free project on [Neon](https://neon.tech) and copy your **direct** PostgreSQL connection string (`?sslmode=require`).
+   > **Note:** Even when running PostgreSQL locally, the AI layer (`gemini-embedding-001` & `gemini-3.5-flash-lite`) still requires an active internet connection to reach the Gemini API.
+2. **Database — Option A (Local PostgreSQL + `pgvector` via Docker, Recommended for Demos):**
+   - Install Docker Desktop (`winget install Docker.DockerDesktop` on Windows) and start it.
+   - Add a unique `LOCAL_DB_PASSWORD` in `server/.env` and set `DATABASE_URL=postgresql://postgres:<LOCAL_DB_PASSWORD>@localhost:5432/alpha`.
+   - Start PostgreSQL with `docker compose --env-file server/.env up -d` (uses `pgvector/pgvector:pg16` with persistent named volume `alpha_pgdata`; SSL is automatically disabled for `localhost`).
+3. **Database — Option B (Cloud Neon PostgreSQL, Used on Render):**
+   - Create a free project on [Neon](https://neon.tech) and set `DATABASE_URL` to your direct Neon connection string (`?sslmode=require`). SSL stays automatically enabled for remote hosts (override anytime via `DATABASE_SSL=true/false`).
+   - To copy indexed `documents` and `chunks` from Neon into your local database with **0 embedding API calls**, set `NEON_DATABASE_URL` in `server/.env` and run `npm --prefix server run db:copy-from-neon`.
 
 ### 4. Configure `server/.env`
 Copy `server/.env.example` to `server/.env` and fill in your values:
@@ -100,14 +107,25 @@ From `alpha/server`:
 ```bash
 npm run db:migrate
 ```
-Optional smoke test to verify `pgvector` + cosine search + cascade delete:
+Optional checks:
 ```bash
-npm run db:smoke
+npm run db:smoke           # Verify pgvector + cosine search + cascade delete
+npm run db:copy-from-neon  # Copy documents & chunks from NEON_DATABASE_URL to local DB (0 embed calls)
 ```
 
 ---
 
 ## Running Alpha Locally
+
+### Option 1: One-Click Windows Demo Launcher (Production Mode + Local DB)
+Double-click **`start-demo.bat`** in the repo root (or run it from terminal). It automatically:
+1. Starts local PostgreSQL (`docker compose --env-file server\.env up -d` or verifies running Postgres service).
+2. Runs `npm --prefix server run db:migrate`.
+3. Builds `client/dist` if missing, starts Express in `NODE_ENV=production` with `ACCESS_KEY` unset locally, and opens `http://localhost:5000`.
+
+Run **`stop-demo.bat`** afterwards to shut down the server and pause the Postgres container while preserving uploaded documents.
+
+### Option 2: Manual Development Servers (Two Terminals)
 
 ### Start the Backend Server
 ```bash
@@ -197,3 +215,4 @@ node poc/run.js path/to/file.pdf "Your question here"
 - [Phase 8 Streaming & History Results](docs/phase8-test-results.md)
 - [Phase 9 Evaluation Report](docs/phase9-evaluation.md)
 - [Deployment Guide (Render + Neon)](DEPLOYMENT.md)
+- [2-Minute Backup Demo Recording Guide](docs/DEMO_RECORDING.md)

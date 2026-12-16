@@ -26,6 +26,14 @@ function parsePositiveInt(name, fallback) {
   return parsed;
 }
 
+function parseOptionalBoolean(name) {
+  const raw = process.env[name]?.trim().toLowerCase();
+  if (!raw) return null;
+  if (raw === "true") return true;
+  if (raw === "false") return false;
+  throw new Error(`Environment variable ${name} must be 'true' or 'false' when set.`);
+}
+
 /**
  * Validates required environment variables at startup without ever printing their values.
  */
@@ -64,6 +72,8 @@ export function loadEnv() {
 
   const nodeEnv = process.env.NODE_ENV?.trim() || "development";
   const accessKey = process.env.ACCESS_KEY?.trim() || null;
+  const neonDatabaseUrl = process.env.NEON_DATABASE_URL?.trim() || null;
+  const databaseSsl = parseOptionalBoolean("DATABASE_SSL");
 
   return Object.freeze({
     nodeEnv,
@@ -71,6 +81,8 @@ export function loadEnv() {
     port,
     accessKey,
     databaseUrl: process.env.DATABASE_URL.trim(),
+    neonDatabaseUrl,
+    databaseSsl,
     geminiApiKey: process.env.GEMINI_API_KEY.trim(),
     embeddingModel: process.env.EMBEDDING_MODEL.trim(),
     llmModel: process.env.LLM_MODEL.trim(),

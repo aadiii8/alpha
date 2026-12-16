@@ -179,3 +179,4 @@ flowchart LR
 
 - **Same-origin single web service:** In `NODE_ENV=production`, Express serves `client/dist` directly and falls back to `index.html` for non-`/api` routes, eliminating cross-origin CORS configuration.
 - **Open health checks vs guarded APIs:** `GET /health` and `GET /health/db` sit before `requireAccessKey`, letting Render health checks and UptimeRobot monitor availability while `/api/*` enforces constant-time `x-access-key` verification when `ACCESS_KEY` is set.
+- **Dual Database Mode (Local Docker `pgvector` vs Cloud Neon):** `pool.js` inspects `DATABASE_URL` and automatically disables SSL for loopback hosts (`localhost`, `127.0.0.1`, `::1`) while keeping SSL enabled for remote Neon URLs (with an optional `DATABASE_SSL` override). This lets the same codebase run offline-DB demos via `docker-compose.yml` + `start-demo.bat` or deploy on Render with Neon (Gemini API still requires internet in both modes).

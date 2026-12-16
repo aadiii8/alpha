@@ -28,7 +28,7 @@ This reference lists the core tools, platforms, and libraries used across the pr
 ## Database & Vector Search (Added in Phase 3)
 - **PostgreSQL:** Stores document metadata, text chunks, and vector embeddings reliably in a relational database.
 - **pgvector:** Adds `VECTOR(768)` storage and HNSW cosine similarity search (`<=>`) directly inside PostgreSQL.
-- **Neon:** Hosts our serverless PostgreSQL database with `pgvector` support on a free tier (connected via direct `DATABASE_URL`).
+- **Neon & Docker `pgvector/pgvector:pg16` (`docker-compose.yml`):** Hosts PostgreSQL with `pgvector` either in the cloud (Neon free tier for Render) or locally in a Docker container (`localhost:5432`) for zero-cold-start college demos, selected solely via `DATABASE_URL`.
 - **pg (`node-postgres`):** Connects our Express backend to PostgreSQL using a connection pool and plain parameterized SQL queries without an ORM.
 - **pgcrypto (Added in Phase 8):** Provides `gen_random_uuid()` in PostgreSQL for persistent `conversations` IDs.
 
@@ -39,5 +39,5 @@ This reference lists the core tools, platforms, and libraries used across the pr
 
 ## Development, Testing & Evaluation
 - **Git:** Tracks code changes cleanly across all 10 project phases.
-- **npm:** Installs and manages frontend and backend dependencies and runs project scripts (`db:migrate`, `db:smoke`, `test:ingest`, `test:chat`, `test:stream`, `test:edge`, `test:security`, `eval:retrieval`, `eval:answers`).
+- **npm:** Installs and manages frontend and backend dependencies and runs project scripts (`db:migrate`, `db:smoke`, `db:copy-from-neon`, `test:ingest`, `test:chat`, `test:stream`, `test:edge`, `test:security`, `eval:retrieval`, `eval:answers`).
 - **Custom RAG Evaluation Scripts (Added in Phase 9):** Standalone plain-JS scripts in `server/scripts/` (`eval-retrieval.js`, `eval-answers.js`, `edge-tests.js`) that measure `Hit@k`, `MRR`, similarity threshold curves, LLM-as-judge groundedness, TTFT latency, and adversarial edge cases without third-party evaluation frameworks.

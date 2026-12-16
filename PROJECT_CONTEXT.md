@@ -58,7 +58,7 @@ D:\vibecoding\alpha\
 │   ├── package.json
 │   └── vite.config.js       # Proxies /api to http://localhost:5000
 ├── server/                  # Node.js + Express backend (ES modules)
-│   ├── scripts/             # Verification & eval scripts (db-smoke, ingest, chat, stream, eval-retrieval, eval-answers, edge-tests, security-test)
+│   ├── scripts/             # Verification & eval scripts (db-smoke, db:copy-from-neon, ingest, chat, stream, eval-retrieval, eval-answers, edge-tests, security-test)
 │   ├── src/
 │   │   ├── config/          # Environment validation & AI provider configuration
 │   │   ├── db/              # pg Pool, schema.sql, migrate.js, and plain-SQL queries.js
@@ -80,13 +80,17 @@ D:\vibecoding\alpha\
 │   ├── phase5-6-test-results.md
 │   ├── phase8-test-results.md
 │   ├── phase9-evaluation.md # Phase 9 complete evaluation report (Experiments A-C & edge tests)
+│   ├── DEMO_RECORDING.md    # Backup 2-minute screen-recording instructions
 │   └── tools.md             # Tools & libraries with one-line justifications
 ├── .gitignore
 ├── DEPLOYMENT.md            # Step-by-step Neon + Render deployment and Demo Day guide
 ├── PROJECT_CONTEXT.md
 ├── README.md
+├── docker-compose.yml       # Local PostgreSQL 16 + pgvector container config
 ├── package.json             # Root build/start orchestration scripts and Node engines
-└── render.yaml              # Render Blueprint deployment spec
+├── render.yaml              # Render Blueprint deployment spec
+├── start-demo.bat           # Windows one-click local DB + production server + browser launch
+└── stop-demo.bat            # Windows demo server & Postgres container shutdown script
 ```
 
 ---

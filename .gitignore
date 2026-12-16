@@ -15,6 +15,7 @@ out/
 # Logs and OS files
 *.log
 npm-debug.log*
+demo-server.pid
 .DS_Store
 Thumbs.db
 
@@ -23,3 +24,6 @@ poc/.cache/
 
 # Phase 9 evaluation embedding cache
 eval/.cache/
+
+# College submission deliverables (local output only)
+submission/

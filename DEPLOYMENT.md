@@ -1,6 +1,7 @@
 # Deploying Alpha (Render + Neon Free Tier)
 
-This guide covers everything needed to deploy **Alpha** (`aadiii8/alpha`) as a single Render Web Service backed by Neon Serverless PostgreSQL (`pgvector`).
+This guide covers deploying **Alpha** (`aadiii8/alpha`) to the cloud as a single Render Web Service backed by **Neon Serverless PostgreSQL (`pgvector`)**.
+*(Note: Cloud deployments on Render still use **Neon** via Render's `DATABASE_URL` secret, while local laptop demos can use `docker-compose.yml` + `start-demo.bat` with `server/.env` without affecting Render. Remember `pool.js` auto-enables SSL for remote Neon hosts and disables SSL for `localhost`.)*
 
 ---
 

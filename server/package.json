@@ -9,6 +9,7 @@
     "dev": "node --watch --env-file-if-exists=.env src/index.js",
     "db:migrate": "node --env-file-if-exists=.env src/db/migrate.js",
     "db:smoke": "node --env-file-if-exists=.env scripts/db-smoke.js",
+    "db:copy-from-neon": "node --env-file-if-exists=.env scripts/copy-from-neon.js",
     "test:ingest": "node --env-file-if-exists=.env scripts/ingest-test.js",
     "test:chat": "node --env-file-if-exists=.env scripts/chat-test.js",
     "test:stream": "node --env-file-if-exists=.env scripts/stream-test.js",
