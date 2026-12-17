@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Menu, MessageSquare, Send, Square, Trash2 } from "lucide-react";
+import { ArrowUpRight, Menu, PanelLeftOpen, Send, Square, Trash2 } from "lucide-react";
 import MessageBubble from "./MessageBubble.jsx";
 
 const MAX_QUESTION_LENGTH = 1000;
@@ -15,10 +15,12 @@ export default function ChatWindow({
   isAsking,
   totalDocuments,
   selectedCount,
+  isDesktopSidebarOpen = true,
   onSendQuestion,
   onRetryMessage,
   onStopGenerating,
   onClearChat,
+  onToggleDesktopSidebar,
   onOpenMobileSidebar,
 }) {
   const [input, setInput] = useState("");
@@ -46,20 +48,31 @@ export default function ChatWindow({
   };
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col bg-slate-950">
-      <header className="flex items-center justify-between gap-3 border-b border-slate-800/90 bg-slate-950/90 px-4 py-3">
+    <main className="flex min-w-0 flex-1 flex-col bg-[#050505]">
+      <header className="flex items-center justify-between gap-3 border-b border-white/[0.08] bg-[#050505]/95 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-2.5">
+          {!isDesktopSidebarOpen && onToggleDesktopSidebar && (
+            <button
+              type="button"
+              onClick={onToggleDesktopSidebar}
+              aria-label="Expand sidebar"
+              title="Expand sidebar"
+              className="hidden rounded-lg border border-white/[0.1] bg-[#111113] p-2 text-zinc-300 transition hover:border-white/25 hover:bg-[#1A1A1D] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 md:inline-flex"
+            >
+              <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
           <button
             type="button"
             onClick={onOpenMobileSidebar}
             aria-label="Open documents sidebar"
-            className="rounded-lg border border-slate-800 bg-slate-900 p-2 text-slate-300 hover:bg-slate-800 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 md:hidden"
+            className="rounded-lg border border-white/[0.1] bg-[#111113] p-2 text-zinc-300 hover:bg-[#1A1A1D] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 md:hidden"
           >
             <Menu className="h-4 w-4" aria-hidden="true" />
           </button>
           <div>
-            <p className="text-sm font-medium text-slate-100">Document Chat</p>
-            <p className="text-xs text-slate-400">
+            <p className="text-sm font-medium tracking-tight text-zinc-100">Document Chat</p>
+            <p className="text-xs text-zinc-500">
               {totalDocuments === 0
                 ? "No documents uploaded yet"
                 : hasSelectedDocs
@@ -75,7 +88,7 @@ export default function ChatWindow({
           type="button"
           disabled={messages.length === 0 || isAsking}
           onClick={onClearChat}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-700 hover:bg-slate-800 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#111113] px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-white/25 hover:bg-[#1A1A1D] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
           Clear chat
@@ -89,25 +102,28 @@ export default function ChatWindow({
       >
         <div className="mx-auto flex max-w-3xl flex-col gap-4">
           {messages.length === 0 ? (
-            <div className="my-8 flex flex-col items-center rounded-2xl border border-slate-800/80 bg-slate-900/40 px-6 py-10 text-center">
-              <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400 ring-1 ring-indigo-500/30">
-                <MessageSquare className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <h2 className="text-base font-semibold text-white">Ask Alpha about your documents</h2>
-              <p className="mt-1.5 max-w-md text-xs leading-relaxed text-slate-400">
-                Answers stream strictly from your selected files with source page citations. Follow-up questions automatically resolve context from your chat history.
+            <div className="my-10 flex flex-col items-start rounded-2xl border border-white/[0.08] bg-[#0B0B0D] px-6 py-8 sm:px-8 sm:py-10">
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-500">
+                Grounded Workspace
+              </p>
+              <h2 className="mt-2 text-lg font-semibold tracking-tight text-zinc-100">
+                Ask Alpha about your documents
+              </h2>
+              <p className="mt-1.5 max-w-lg text-xs leading-relaxed text-zinc-400">
+                Answers stream strictly from your selected files with inline page citations. Follow-up questions resolve context automatically from your conversation history.
               </p>
 
-              <div className="mt-6 flex w-full max-w-lg flex-col gap-2">
+              <div className="mt-6 flex w-full flex-col gap-2">
                 {EXAMPLE_QUESTIONS.map((q) => (
                   <button
                     key={q}
                     type="button"
                     disabled={!hasSelectedDocs || isAsking}
                     onClick={() => onSendQuestion(q)}
-                    className="rounded-xl border border-slate-800 bg-slate-900/80 px-3.5 py-2.5 text-left text-xs text-slate-300 transition hover:border-indigo-500/50 hover:bg-slate-900 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-45"
+                    className="group flex items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-[#121215] px-4 py-2.5 text-left text-xs text-zinc-300 transition hover:border-white/25 hover:bg-[#18181B] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:cursor-not-allowed disabled:opacity-45"
                   >
-                    {q}
+                    <span>{q}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-zinc-600 transition group-hover:text-zinc-200" aria-hidden="true" />
                   </button>
                 ))}
               </div>
@@ -127,7 +143,7 @@ export default function ChatWindow({
         </div>
       </div>
 
-      <footer className="border-t border-slate-800/90 bg-slate-950/95 px-4 py-3 sm:px-6">
+      <footer className="border-t border-white/[0.08] bg-[#050505] px-4 py-3 sm:px-6">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -135,7 +151,7 @@ export default function ChatWindow({
           }}
           className="mx-auto max-w-3xl"
         >
-          <div className="flex items-end gap-2 rounded-2xl border border-slate-800 bg-slate-900/90 p-2 focus-within:border-indigo-500/70 focus-within:ring-1 focus-within:ring-indigo-500/40">
+          <div className="flex items-end gap-2 rounded-2xl border border-white/[0.12] bg-[#111113] p-2 transition focus-within:border-white/30">
             <label htmlFor="chat-input" className="sr-only">
               Ask a question about your documents
             </label>
@@ -152,14 +168,14 @@ export default function ChatWindow({
                   ? "Ask a question about your selected documents... (Enter to send, Shift+Enter for newline)"
                   : "Upload and select at least one document to start chatting..."
               }
-              className="max-h-36 min-h-[40px] flex-1 resize-y bg-transparent px-2 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+              className="max-h-36 min-h-[40px] flex-1 resize-y bg-transparent px-2 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
             />
 
             {isAsking ? (
               <button
                 type="button"
                 onClick={onStopGenerating}
-                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-amber-500/50 bg-amber-500/15 px-3 text-xs font-medium text-amber-200 transition hover:bg-amber-500/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 text-xs font-medium text-amber-200 transition hover:bg-amber-500/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
               >
                 <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
                 <span>Stop generating</span>
@@ -169,7 +185,7 @@ export default function ChatWindow({
                 type="submit"
                 disabled={!canSend}
                 aria-label="Send question"
-                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 text-xs font-medium text-white transition hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-zinc-100 px-3.5 text-xs font-medium text-zinc-950 transition hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-600"
               >
                 <Send className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">Send</span>
@@ -177,14 +193,14 @@ export default function ChatWindow({
             )}
           </div>
 
-          <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] text-slate-500">
+          <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] text-zinc-500">
             <span>
               {hasSelectedDocs
                 ? "Answers strictly from your selected documents"
                 : "Chat disabled until at least 1 document is selected"}
             </span>
             {input.length >= 800 && (
-              <span className={input.length >= 980 ? "text-amber-400" : "text-slate-400"}>
+              <span className={input.length >= 980 ? "text-amber-400" : "text-zinc-400"}>
                 {input.length} / {MAX_QUESTION_LENGTH}
               </span>
             )}

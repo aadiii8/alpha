@@ -38,6 +38,7 @@ async function startServer(port, extraEnv = {}) {
       NODE_ENV: "production",
       PORT: String(port),
       ACCESS_KEY: TEST_ACCESS_KEY,
+      QUOTA_IN_MEMORY_ONLY: "true",
       ...extraEnv,
     },
     stdio: ["ignore", "pipe", "pipe"],

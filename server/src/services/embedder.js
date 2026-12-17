@@ -23,8 +23,14 @@ function getEmbeddingModel() {
 }
 
 const geminiEmbedder = {
-  async embedBatch(texts, taskType) {
-    consumeEmbedBudget(texts.length);
+  async embedBatch(texts, taskType, { abortSignal = null, maxRetries = 5 } = {}) {
+    if (abortSignal?.aborted) {
+      const abortErr = new Error("Request aborted by client.");
+      abortErr.name = "AbortError";
+      throw abortErr;
+    }
+
+    await consumeEmbedBudget(texts.length);
     const client = getGeminiClient();
     const model = getEmbeddingModel();
 
@@ -40,7 +46,7 @@ const geminiEmbedder = {
           },
         });
       },
-      { envVarName: "EMBEDDING_MODEL", modelName: model }
+      { envVarName: "EMBEDDING_MODEL", modelName: model, maxRetries, abortSignal }
     );
 
     const embeddings = response?.embeddings ?? [];
@@ -63,20 +69,34 @@ export function getEmbeddingConfig() {
  */
 export async function embedDocuments(
   texts,
-  { batchSize = BATCH_SIZE, batchDelayMs = BATCH_DELAY_MS } = {}
+  {
+    batchSize = BATCH_SIZE,
+    batchDelayMs = BATCH_DELAY_MS,
+    abortSignal = null,
+    maxRetries = 2,
+  } = {}
 ) {
   if (!texts.length) return [];
 
   const vectors = [];
   for (let i = 0; i < texts.length; i += batchSize) {
+    if (abortSignal?.aborted) {
+      const abortErr = new Error("Request aborted by client.");
+      abortErr.name = "AbortError";
+      throw abortErr;
+    }
+
     const batch = texts.slice(i, i + batchSize);
-    const batchVectors = await geminiEmbedder.embedBatch(batch, "RETRIEVAL_DOCUMENT");
+    const batchVectors = await geminiEmbedder.embedBatch(batch, "RETRIEVAL_DOCUMENT", {
+      abortSignal,
+      maxRetries,
+    });
     vectors.push(...batchVectors);
     console.log(`embedded ${vectors.length}/${texts.length} chunks`);
 
     // Pause briefly between batches so free-tier RPM/TPM limits are respected.
     if (i + batchSize < texts.length) {
-      await sleep(batchDelayMs);
+      await sleep(batchDelayMs, abortSignal);
     }
   }
 

@@ -31,21 +31,21 @@ export default function AccessKeyScreen({ initialMessage = "", onUnlocked }) {
   };
 
   return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-slate-950 px-4 text-slate-100">
-      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900/90 p-6 shadow-2xl">
+    <div className="flex min-h-screen w-full items-center justify-center bg-[#050505] px-4 text-zinc-100">
+      <div className="w-full max-w-md rounded-2xl border border-white/[0.1] bg-[#0B0B0D] p-6 shadow-2xl">
         <div className="mb-4 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-400 ring-1 ring-indigo-500/30">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.1] bg-white/[0.04] text-zinc-200">
             <KeyRound className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
             <h1 className="text-base font-semibold text-white">Enter access key</h1>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-zinc-500">
               Alpha — Grounded RAG Knowledge Assistant
             </p>
           </div>
         </div>
 
-        <p className="mb-4 text-xs leading-relaxed text-slate-300">
+        <p className="mb-4 text-xs leading-relaxed text-zinc-400">
           This deployment is protected by an access key. Enter the key provided by the owner to unlock uploads, documents, and chat.
         </p>
 
@@ -53,7 +53,7 @@ export default function AccessKeyScreen({ initialMessage = "", onUnlocked }) {
           <div>
             <label
               htmlFor="alpha-access-key"
-              className="mb-1.5 block text-xs font-medium text-slate-300"
+              className="mb-1.5 block text-xs font-medium text-zinc-300"
             >
               Access key
             </label>
@@ -64,7 +64,7 @@ export default function AccessKeyScreen({ initialMessage = "", onUnlocked }) {
               value={keyInput}
               onChange={(e) => setKeyInput(e.target.value)}
               placeholder="Enter access key..."
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+              className="w-full rounded-xl border border-white/[0.12] bg-[#050505] px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 focus:border-white/35 focus:outline-none focus:ring-2 focus:ring-white/15"
             />
           </div>
 
@@ -86,7 +86,7 @@ export default function AccessKeyScreen({ initialMessage = "", onUnlocked }) {
           <button
             type="submit"
             disabled={isChecking || !keyInput.trim()}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-zinc-100 px-4 py-2.5 text-sm font-medium text-zinc-950 transition hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isChecking && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {isChecking ? "Checking..." : "Unlock Alpha"}

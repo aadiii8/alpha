@@ -10,6 +10,8 @@ const TRANSIENT_ERROR_CODES = new Set([
   "ECONNREFUSED",
   "ETIMEDOUT",
   "EPIPE",
+  "ENOTFOUND",
+  "EAI_AGAIN",
   "57P01", // admin_shutdown
   "57P03", // cannot_connect_now
   "08006", // connection_failure

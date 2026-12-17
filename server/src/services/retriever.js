@@ -1,5 +1,5 @@
 import { embedQuery } from "./embedder.js";
-import { searchChunks } from "../db/queries.js";
+import { searchChunksBalancedCandidates } from "../db/queries.js";
 
 const DEFAULT_THRESHOLD = 0.58;
 
@@ -52,18 +52,8 @@ export function retrieveTopK(queryEmbedding, chunks, k = 4) {
   return scored.slice(0, k);
 }
 
-/**
- * Embeds the user's question, queries Neon pgvector via cosine distance (<=>),
- * and filters out chunks below the similarity threshold to prevent weak-context hallucinations.
- */
-export async function retrieveContext(
-  question,
-  { k = 5, documentIds = null, minScore = getDefaultThreshold() } = {}
-) {
-  const queryEmbedding = await embedQuery(question);
-  const rows = await searchChunks(queryEmbedding, k, documentIds);
-
-  const normalized = rows.map((row) => ({
+function normalizeRows(rows) {
+  return rows.map((row) => ({
     id: Number(row.id),
     documentId: Number(row.documentId),
     filename: row.filename,
@@ -74,9 +64,58 @@ export async function retrieveContext(
     content: row.content,
     similarity: Number(row.similarity),
   }));
+}
 
+/**
+ * Picks up to k chunks in descending similarity order while guaranteeing at least 1
+ * relevant chunk from each distinct matching document before filling remaining slots.
+ */
+export function selectBalancedChunks(passingChunks, k) {
+  if (passingChunks.length <= k) return passingChunks;
+
+  const picked = [];
+  const pickedIds = new Set();
+  const seenDocs = new Set();
+
+  // Pass 1: top chunk per distinct document that met the similarity threshold.
+  for (const chunk of passingChunks) {
+    if (picked.length >= k) break;
+    if (!seenDocs.has(chunk.documentId)) {
+      seenDocs.add(chunk.documentId);
+      picked.push(chunk);
+      pickedIds.add(chunk.id);
+    }
+  }
+
+  // Pass 2: fill remaining slots with highest overall similarity.
+  for (const chunk of passingChunks) {
+    if (picked.length >= k) break;
+    if (!pickedIds.has(chunk.id)) {
+      picked.push(chunk);
+      pickedIds.add(chunk.id);
+    }
+  }
+
+  picked.sort((a, b) => b.similarity - a.similarity);
+  return picked;
+}
+
+/**
+ * Embeds the user's question, queries PostgreSQL pgvector via cosine distance (<=>),
+ * balances multi-document coverage, and filters out chunks below the similarity threshold.
+ */
+export async function retrieveContext(
+  question,
+  { k = 5, documentIds = null, minScore = getDefaultThreshold() } = {}
+) {
+  const queryEmbedding = await embedQuery(question);
+  const perDocLimit = Math.max(k, 5);
+  const rows = await searchChunksBalancedCandidates(queryEmbedding, perDocLimit, documentIds);
+
+  const normalized = normalizeRows(rows);
   const topScore = normalized.length > 0 ? normalized[0].similarity : 0;
-  const chunks = normalized.filter((chunk) => chunk.similarity >= minScore);
+  const passing = normalized.filter((chunk) => chunk.similarity >= minScore);
+  const chunks = selectBalancedChunks(passing, k);
 
   return {
     chunks,

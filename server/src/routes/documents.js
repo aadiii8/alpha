@@ -7,8 +7,34 @@ import { uploadRateLimiter } from "../middleware/security.js";
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = new Set([".pdf", ".txt", ".docx"]);
+let uploadInFlight = false;
 
 const router = express.Router();
+
+function acquireUploadSlot(req, res, next) {
+  if (uploadInFlight) {
+    return res.status(503).json({
+      error: "Another document upload is currently processing. Please wait a moment and try again.",
+    });
+  }
+
+  uploadInFlight = true;
+  let released = false;
+  res.locals.releaseUploadSlot = () => {
+    if (!released) {
+      released = true;
+      uploadInFlight = false;
+    }
+  };
+  res.on("finish", res.locals.releaseUploadSlot);
+  res.on("close", () => {
+    // Only release on premature client disconnect if we haven't entered the ingest handler's finally block.
+    if (!res.locals.inUploadHandler) {
+      res.locals.releaseUploadSlot();
+    }
+  });
+  return next();
+}
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -46,31 +72,52 @@ function handleSingleUpload(req, res, next) {
   });
 }
 
-router.post("/documents", uploadRateLimiter, handleSingleUpload, async (req, res, next) => {
-  try {
-    if (!req.file) {
-      return res.status(400).json({ error: "No file uploaded. Use multipart field 'file'." });
-    }
+router.post(
+  "/documents",
+  uploadRateLimiter,
+  acquireUploadSlot,
+  handleSingleUpload,
+  async (req, res, next) => {
+    res.locals.inUploadHandler = true;
+    const abortController = new AbortController();
+    res.on("close", () => {
+      if (!res.writableEnded) {
+        abortController.abort();
+      }
+    });
 
-    if (req.file.size === 0 || req.file.buffer.length === 0) {
-      return res.status(400).json({ error: "Uploaded file is empty." });
-    }
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No file uploaded. Use multipart field 'file'." });
+      }
 
-    const document = await ingestDocument(req.file);
-    return res.status(201).json({ document });
-  } catch (err) {
-    if (err.status === 409) {
-      return res.status(409).json({
-        error: err.message,
-        existingId: err.existingDocumentId ?? null,
+      if (req.file.size === 0 || req.file.buffer.length === 0) {
+        return res.status(400).json({ error: "Uploaded file is empty." });
+      }
+
+      const document = await ingestDocument(req.file, {
+        abortSignal: abortController.signal,
       });
+      return res.status(201).json({ document });
+    } catch (err) {
+      if (err.name === "AbortError" || abortController.signal.aborted || res.writableEnded) {
+        return;
+      }
+      if (err.status === 409) {
+        return res.status(409).json({
+          error: err.message,
+          existingId: err.existingDocumentId ?? null,
+        });
+      }
+      if (err.status && err.status >= 400 && err.status < 500) {
+        return res.status(err.status).json({ error: err.message });
+      }
+      return next(err);
+    } finally {
+      res.locals.releaseUploadSlot?.();
     }
-    if (err.status && err.status >= 400 && err.status < 500) {
-      return res.status(err.status).json({ error: err.message });
-    }
-    return next(err);
   }
-});
+);
 
 router.get("/documents", async (req, res, next) => {
   try {

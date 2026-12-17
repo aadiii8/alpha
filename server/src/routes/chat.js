@@ -2,6 +2,7 @@ import express from "express";
 import {
   createConversation,
   getConversationWithMessages,
+  getDocumentFilenames,
   getRecentMessages,
   hasMatchingDocuments,
   insertMessage,
@@ -80,7 +81,9 @@ function validateChatRequest(body) {
     conversationId = body.conversationId.trim();
   }
 
-  return { question, documentIds, conversationId };
+  const skipUserInsert = body?.skipUserInsert === true;
+
+  return { question, documentIds, conversationId, skipUserInsert };
 }
 
 router.post("/chat", chatRateLimiter, async (req, res, next) => {
@@ -96,7 +99,7 @@ router.post("/chat", chatRateLimiter, async (req, res, next) => {
       return res.status(400).json({ error: "Upload a document first" });
     }
 
-    consumeDailyChatQuota();
+    await consumeDailyChatQuota();
 
     const { chunks, topScore } = await retrieveContext(question, {
       k: 5,
@@ -141,34 +144,46 @@ router.post("/chat/stream", chatRateLimiter, async (req, res, next) => {
       return res.status(400).json({ error: parsed.error });
     }
 
-    const { question, documentIds, conversationId } = parsed;
+    const { question, documentIds, conversationId, skipUserInsert } = parsed;
     const docsExist = await hasMatchingDocuments(documentIds);
     if (!docsExist) {
       return res.status(400).json({ error: "Upload a document first" });
     }
 
-    consumeDailyChatQuota();
-
     let activeConversationId = conversationId;
     let history = [];
+    let existingUserMsg = null;
 
     if (activeConversationId) {
       const existing = await getConversationWithMessages(activeConversationId);
       if (!existing) {
         return res.status(404).json({ error: "Conversation not found." });
       }
-      // Capture history before inserting the new user message so condensing never sees a duplicate.
-      history = await getRecentMessages(activeConversationId, 4);
-    } else {
+      const recent = await getRecentMessages(activeConversationId, 5);
+      const lastMsg = recent[recent.length - 1];
+      if (skipUserInsert && lastMsg?.role === "user" && lastMsg.content === question) {
+        existingUserMsg = lastMsg;
+        history = recent.slice(0, -1).slice(-4);
+      } else {
+        history = recent.slice(-4);
+      }
+    }
+
+    // Check daily chat quota only after validating the conversation exists (no quota burn on 404).
+    await consumeDailyChatQuota();
+
+    if (!activeConversationId) {
       const created = await createConversation(makeConversationTitle(question));
       activeConversationId = created.id;
     }
 
-    const userMsg = await insertMessage({
-      conversationId: activeConversationId,
-      role: "user",
-      content: question,
-    });
+    const userMsg =
+      existingUserMsg ||
+      (await insertMessage({
+        conversationId: activeConversationId,
+        role: "user",
+        content: question,
+      }));
 
     // Switch to Server-Sent Events after all pre-flight validations succeed.
     res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
@@ -196,26 +211,54 @@ router.post("/chat/stream", chatRateLimiter, async (req, res, next) => {
       }
     }, PING_INTERVAL_MS);
 
+    let streamedPartialText = "";
+    let streamedSources = [];
+
     try {
+      const selectedFilenames =
+        history.length > 0 ? await getDocumentFilenames(documentIds) : [];
       const standaloneQuestion =
         history.length > 0
-          ? await condenseQuestion(history, question, { abortSignal: abortController.signal })
+          ? await condenseQuestion(history, question, {
+              abortSignal: abortController.signal,
+              selectedFilenames,
+            })
           : question;
 
-      if (abortController.signal.aborted) return;
+      if (abortController.signal.aborted) {
+        await insertMessage({
+          conversationId: activeConversationId,
+          role: "assistant",
+          content: "_Generation stopped._",
+          grounded: false,
+          sources: [],
+        }).catch(() => {});
+        return;
+      }
 
       const { chunks } = await retrieveContext(standaloneQuestion, {
         k: 5,
         documentIds,
       });
 
-      if (abortController.signal.aborted) return;
+      if (abortController.signal.aborted) {
+        await insertMessage({
+          conversationId: activeConversationId,
+          role: "assistant",
+          content: "_Generation stopped._",
+          grounded: false,
+          sources: [],
+        }).catch(() => {});
+        return;
+      }
 
       if (chunks.length === 0) {
         sendEvent("sources", {
           grounded: false,
           sources: [],
           standaloneQuestion,
+          conversationId: activeConversationId,
+          userMessageId: userMsg.id,
         });
         sendEvent("token", { text: NOT_FOUND_MESSAGE });
 
@@ -239,19 +282,37 @@ router.post("/chat/stream", chatRateLimiter, async (req, res, next) => {
       }
 
       const sources = formatSources(chunks);
+      streamedSources = sources;
       sendEvent("sources", {
         grounded: true,
         sources,
         standaloneQuestion,
+        conversationId: activeConversationId,
+        userMessageId: userMsg.id,
       });
 
       const fullAnswer = await streamAnswer(standaloneQuestion, chunks, {
         history,
         abortSignal: abortController.signal,
-        onToken: (text) => sendEvent("token", { text }),
+        onToken: (text) => {
+          streamedPartialText += text;
+          sendEvent("token", { text });
+        },
       });
 
-      if (abortController.signal.aborted) return;
+      if (abortController.signal.aborted) {
+        const trimmedPartial = streamedPartialText.trim();
+        await insertMessage({
+          conversationId: activeConversationId,
+          role: "assistant",
+          content: trimmedPartial
+            ? `${trimmedPartial}\n\n_(Generation stopped.)_`
+            : "_Generation stopped._",
+          grounded: Boolean(trimmedPartial),
+          sources: trimmedPartial ? streamedSources : [],
+        }).catch(() => {});
+        return;
+      }
 
       const isRefusal = fullAnswer.trim() === NOT_FOUND_MESSAGE;
       const finalGrounded = !isRefusal;
@@ -275,13 +336,28 @@ router.post("/chat/stream", chatRateLimiter, async (req, res, next) => {
         assistantMessageId: assistantMsg.id,
       });
     } catch (err) {
-      if (!abortController.signal.aborted) {
+      if (abortController.signal.aborted || err?.name === "AbortError") {
+        const trimmedPartial = streamedPartialText.trim();
+        await insertMessage({
+          conversationId: activeConversationId,
+          role: "assistant",
+          content: trimmedPartial
+            ? `${trimmedPartial}\n\n_(Generation stopped.)_`
+            : "_Generation stopped._",
+          grounded: Boolean(trimmedPartial),
+          sources: trimmedPartial ? streamedSources : [],
+        }).catch(() => {});
+      } else {
         console.error("Stream chat error:", err.message);
         const safeMessage =
           err.expose || (err.status >= 400 && err.status < 500)
             ? err.message
             : "Something went wrong while generating the answer.";
-        sendEvent("error", { error: safeMessage });
+        sendEvent("error", {
+          error: safeMessage,
+          conversationId: activeConversationId,
+          userMessageId: userMsg.id,
+        });
       }
     } finally {
       clearInterval(pingTimer);

@@ -16,7 +16,8 @@
     "eval:retrieval": "node --env-file-if-exists=.env scripts/eval-retrieval.js",
     "eval:answers": "node --env-file-if-exists=.env scripts/eval-answers.js",
     "test:edge": "node --env-file-if-exists=.env scripts/edge-tests.js",
-    "test:security": "node scripts/security-test.js"
+    "test:security": "node scripts/security-test.js",
+    "test:fallback": "node --env-file-if-exists=.env scripts/fallback-test.js"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",

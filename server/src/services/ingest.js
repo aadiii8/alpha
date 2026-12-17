@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import path from "node:path";
 import { env } from "../config/env.js";
 import { parseDocument } from "./parser.js";
 import { chunkPages } from "./chunker.js";
@@ -21,16 +22,37 @@ function hashBuffer(buffer) {
   return crypto.createHash("sha256").update(buffer).digest("hex");
 }
 
+const MAX_FILENAME_LENGTH = 180;
+
+/**
+ * Strips path segments and control characters and caps length while preserving the extension.
+ */
+export function sanitizeFilename(rawName) {
+  const normalized = String(rawName || "document").replaceAll("\\", "/");
+  const base = path.posix.basename(normalized).replace(/[\x00-\x1f\x7f]/g, "").trim();
+  const clean = base && base !== "." && base !== ".." ? base : "document";
+
+  if (clean.length <= MAX_FILENAME_LENGTH) {
+    return clean;
+  }
+
+  const ext = path.posix.extname(clean);
+  const stem = clean.slice(0, clean.length - ext.length);
+  const maxStemLength = Math.max(1, MAX_FILENAME_LENGTH - ext.length);
+  return `${stem.slice(0, maxStemLength)}${ext}`;
+}
+
 /**
  * Full document ingestion pipeline:
  * hash -> duplicate check -> parse -> chunk -> embed -> single DB transaction.
  * If parsing or embedding fails, nothing is written to PostgreSQL.
  */
-export async function ingestDocument(file) {
+export async function ingestDocument(file, { abortSignal = null } = {}) {
   if (!file?.buffer || file.buffer.length === 0) {
     throw createHttpError(400, "Uploaded file is empty.");
   }
 
+  const safeFilename = sanitizeFilename(file.originalname);
   const contentHash = hashBuffer(file.buffer);
   const existing = await findDocumentByHash(contentHash);
   if (existing) {
@@ -41,7 +63,7 @@ export async function ingestDocument(file) {
 
   const pages = await parseDocument({
     buffer: file.buffer,
-    filename: file.originalname,
+    filename: safeFilename,
     mimeType: file.mimetype,
   });
 
@@ -66,9 +88,12 @@ export async function ingestDocument(file) {
     );
   }
 
-  ensureEmbedBudgetAvailable(chunks.length);
+  await ensureEmbedBudgetAvailable(chunks.length);
 
-  const vectors = await embedDocuments(chunks.map((c) => c.text));
+  const vectors = await embedDocuments(
+    chunks.map((c) => c.text),
+    { abortSignal }
+  );
   const chunksWithEmbeddings = chunks.map((chunk, index) => ({
     chunkIndex: chunk.chunkIndex,
     pageNumber: chunk.pageNumber,
@@ -79,7 +104,7 @@ export async function ingestDocument(file) {
   try {
     return await saveDocumentWithChunks(
       {
-        filename: file.originalname,
+        filename: safeFilename,
         mimeType: file.mimetype || "application/octet-stream",
         contentHash,
         pageCount: pages.length,

@@ -2,8 +2,28 @@ import { GoogleGenAI } from "@google/genai";
 
 let cachedClient = null;
 
-export function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+export function sleep(ms, abortSignal = null) {
+  if (!abortSignal) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+  if (abortSignal.aborted) {
+    const abortErr = new Error("Request aborted by client.");
+    abortErr.name = "AbortError";
+    return Promise.reject(abortErr);
+  }
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      const abortErr = new Error("Request aborted by client.");
+      abortErr.name = "AbortError";
+      reject(abortErr);
+    };
+    const timer = setTimeout(() => {
+      abortSignal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    abortSignal.addEventListener("abort", onAbort, { once: true });
+  });
 }
 
 /**
@@ -168,7 +188,7 @@ export async function withGeminiRetry(
           console.warn(
             `${is429 ? "rate limited" : "temporary 503 unavailable"}, retrying in ${delayMs / 1000}s...`
           );
-          await sleep(delayMs);
+          await sleep(delayMs, abortSignal);
           continue;
         }
         const errOut = new Error(

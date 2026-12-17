@@ -59,3 +59,10 @@ CREATE TABLE IF NOT EXISTS messages (
 -- Speeds up chronological message loading per conversation.
 CREATE INDEX IF NOT EXISTS idx_messages_conversation_created
   ON messages (conversation_id, created_at);
+
+-- Daily API usage counters shared across restarts to protect Gemini free-tier quotas.
+CREATE TABLE IF NOT EXISTS daily_quota (
+  usage_date TEXT PRIMARY KEY,
+  chat_requests INTEGER NOT NULL DEFAULT 0,
+  embed_requests INTEGER NOT NULL DEFAULT 0
+);

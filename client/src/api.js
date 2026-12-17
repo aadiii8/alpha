@@ -181,6 +181,7 @@ export async function streamQuestion({
   question,
   documentIds,
   conversationId,
+  skipUserInsert = false,
   signal,
   onSources,
   onToken,
@@ -191,7 +192,7 @@ export async function streamQuestion({
     response = await fetch("/api/chat/stream", {
       method: "POST",
       headers: withAccessKeyHeaders({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ question, documentIds, conversationId }),
+      body: JSON.stringify({ question, documentIds, conversationId, skipUserInsert }),
       signal,
     });
   } catch (err) {
@@ -245,7 +246,7 @@ export async function streamQuestion({
     } else if (eventName === "done" && onDone) {
       onDone(payload);
     } else if (eventName === "error") {
-      throw new ApiError(payload.error || "Stream error occurred.", 500);
+      throw new ApiError(payload.error || "Stream error occurred.", 500, payload);
     }
   };
 

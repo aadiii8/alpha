@@ -46,14 +46,14 @@ export default function ChatList({
   return (
     <section aria-label="Chat history" className="flex max-h-56 min-h-0 flex-col">
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+        <h2 className="font-mono text-[11px] font-medium uppercase tracking-wider text-zinc-500">
           Chats ({conversations.length})
         </h2>
         <button
           type="button"
           disabled={isBusy}
           onClick={onNewChat}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-800/80 px-2 py-1 text-[11px] font-medium text-indigo-300 transition hover:border-indigo-500/50 hover:bg-indigo-600/20 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:opacity-40"
+          className="inline-flex items-center gap-1 rounded-lg border border-white/[0.1] bg-[#121214] px-2 py-1 text-[11px] font-medium text-zinc-200 transition hover:border-white/25 hover:bg-[#1A1A1D] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:opacity-40"
         >
           <Plus className="h-3 w-3" aria-hidden="true" />
           New chat
@@ -74,9 +74,9 @@ export default function ChatList({
 
       <div className="flex-1 space-y-1.5 overflow-y-auto pr-1">
         {isLoading ? (
-          <div className="h-10 animate-pulse rounded-lg bg-slate-900/60" />
+          <div className="h-10 animate-pulse rounded-lg bg-[#121214]" />
         ) : conversations.length === 0 ? (
-          <p className="rounded-lg border border-slate-800/70 bg-slate-900/30 px-3 py-2.5 text-[11px] text-slate-500">
+          <p className="rounded-lg border border-white/[0.06] bg-[#0E0E10] px-3 py-2.5 text-[11px] text-zinc-500">
             No saved chats yet. Ask a question to start one.
           </p>
         ) : (
@@ -90,8 +90,8 @@ export default function ChatList({
                 key={conv.id}
                 className={`rounded-lg border px-2.5 py-2 transition ${
                   isActive
-                    ? "border-indigo-500/50 bg-indigo-500/10"
-                    : "border-slate-800/80 bg-slate-900/40 hover:border-slate-700"
+                    ? "border-white/25 bg-white/[0.07]"
+                    : "border-white/[0.06] bg-[#101012] hover:border-white/[0.14]"
                 }`}
               >
                 {isEditing ? (
@@ -112,12 +112,12 @@ export default function ChatList({
                         if (e.key === "Escape") setEditingId(null);
                       }}
                       aria-label="Rename conversation"
-                      className="min-w-0 flex-1 rounded border border-indigo-500/60 bg-slate-950 px-2 py-0.5 text-xs text-white focus:outline-none"
+                      className="min-w-0 flex-1 rounded border border-white/25 bg-[#050505] px-2 py-0.5 text-xs text-white focus:outline-none"
                     />
                     <button
                       type="submit"
                       aria-label="Save chat title"
-                      className="rounded p-1 text-emerald-400 hover:bg-slate-800"
+                      className="rounded p-1 text-emerald-400 hover:bg-white/[0.08]"
                     >
                       <Check className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -125,7 +125,7 @@ export default function ChatList({
                       type="button"
                       onClick={() => setEditingId(null)}
                       aria-label="Cancel rename"
-                      className="rounded p-1 text-slate-400 hover:bg-slate-800"
+                      className="rounded p-1 text-zinc-400 hover:bg-white/[0.08]"
                     >
                       <X className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -140,15 +140,15 @@ export default function ChatList({
                     >
                       <MessageSquare
                         className={`h-3.5 w-3.5 shrink-0 ${
-                          isActive ? "text-indigo-400" : "text-slate-500"
+                          isActive ? "text-zinc-100" : "text-zinc-600"
                         }`}
                         aria-hidden="true"
                       />
                       <div className="min-w-0 flex-1">
-                        <p title={conv.title} className="truncate text-xs font-medium text-slate-100">
+                        <p title={conv.title} className="truncate text-xs font-medium text-zinc-200">
                           {conv.title}
                         </p>
-                        <p className="text-[10px] text-slate-500">
+                        <p className="text-[10px] text-zinc-500">
                           {formatRelativeTime(conv.updated_at)}
                         </p>
                       </div>
@@ -159,7 +159,7 @@ export default function ChatList({
                       disabled={isBusy}
                       onClick={() => startEditing(conv)}
                       aria-label={`Rename ${conv.title}`}
-                      className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+                      className="rounded p-1 text-zinc-500 hover:bg-white/[0.08] hover:text-zinc-200"
                     >
                       <Pencil className="h-3 w-3" aria-hidden="true" />
                     </button>
@@ -168,7 +168,7 @@ export default function ChatList({
                       disabled={isBusy}
                       onClick={() => setConfirmDeleteId(conv.id)}
                       aria-label={`Delete ${conv.title}`}
-                      className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-rose-400"
+                      className="rounded p-1 text-zinc-500 hover:bg-white/[0.08] hover:text-rose-400"
                     >
                       <Trash2 className="h-3 w-3" aria-hidden="true" />
                     </button>
@@ -192,7 +192,7 @@ export default function ChatList({
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(null)}
-                        className="rounded bg-slate-800 px-1.5 py-0.5 text-slate-300 hover:bg-slate-700"
+                        className="rounded bg-zinc-800 px-1.5 py-0.5 text-zinc-300 hover:bg-zinc-700"
                       >
                         Cancel
                       </button>

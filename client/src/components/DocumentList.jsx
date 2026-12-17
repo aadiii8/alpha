@@ -35,7 +35,7 @@ export default function DocumentList({
   return (
     <section aria-label="Uploaded documents" className="flex min-h-0 flex-1 flex-col">
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+        <h2 className="font-mono text-[11px] font-medium uppercase tracking-wider text-zinc-500">
           Documents ({documents.length})
         </h2>
         {documents.length > 0 && (
@@ -43,15 +43,15 @@ export default function DocumentList({
             <button
               type="button"
               onClick={onSelectAll}
-              className="text-indigo-400 hover:text-indigo-300 focus:outline-none focus-visible:underline"
+              className="text-zinc-300 hover:text-white focus:outline-none focus-visible:underline"
             >
               All
             </button>
-            <span className="text-slate-600">/</span>
+            <span className="text-zinc-700">/</span>
             <button
               type="button"
               onClick={onClearSelection}
-              className="text-slate-400 hover:text-slate-200 focus:outline-none focus-visible:underline"
+              className="text-zinc-500 hover:text-zinc-200 focus:outline-none focus-visible:underline"
             >
               None
             </button>
@@ -83,17 +83,17 @@ export default function DocumentList({
             {[1, 2].map((n) => (
               <div
                 key={n}
-                className="h-16 animate-pulse rounded-xl border border-slate-800 bg-slate-900/60"
+                className="h-16 animate-pulse rounded-xl border border-white/[0.06] bg-[#101012]"
               />
             ))}
           </div>
         ) : documents.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-slate-800/80 bg-slate-900/30 px-4 py-8 text-center">
-            <FileText className="mb-2 h-7 w-7 text-slate-600" aria-hidden="true" />
-            <p className="text-xs font-medium text-slate-300">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-white/[0.06] bg-[#0E0E10] px-4 py-8 text-center">
+            <FileText className="mb-2 h-7 w-7 text-zinc-600" aria-hidden="true" />
+            <p className="text-xs font-medium text-zinc-300">
               Upload a document to get started
             </p>
-            <p className="mt-1 text-[11px] text-slate-500">
+            <p className="mt-1 text-[11px] text-zinc-500">
               Indexed files appear here for scoped Q&amp;A.
             </p>
           </div>
@@ -109,8 +109,8 @@ export default function DocumentList({
                 key={docId}
                 className={`rounded-xl border p-3 transition ${
                   isChecked
-                    ? "border-slate-700 bg-slate-900/90"
-                    : "border-slate-800/70 bg-slate-900/35 opacity-75"
+                    ? "border-white/[0.15] bg-[#121214]"
+                    : "border-white/[0.06] bg-[#0C0C0E] opacity-65"
                 }`}
               >
                 <div className="flex items-start gap-2.5">
@@ -119,22 +119,22 @@ export default function DocumentList({
                     checked={isChecked}
                     onChange={() => onToggleSelect(docId)}
                     aria-label={`Include ${doc.filename} in chat scope`}
-                    className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-slate-600 bg-slate-800 text-indigo-500 focus:ring-indigo-500 focus:ring-offset-0"
+                    className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-zinc-600 bg-zinc-900 accent-zinc-100 focus:ring-white/30 focus:ring-offset-0"
                   />
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
-                      <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-300">
+                      <span className="rounded border border-white/[0.08] bg-white/[0.05] px-1.5 py-0.5 font-mono text-[10px] font-medium text-zinc-300">
                         {formatExtensionBadge(doc.filename)}
                       </span>
                       <p
                         title={doc.filename}
-                        className="truncate text-xs font-medium text-slate-100"
+                        className="truncate text-xs font-medium text-zinc-100"
                       >
                         {doc.filename}
                       </p>
                     </div>
-                    <p className="mt-1 text-[11px] text-slate-400">
+                    <p className="mt-1 text-[11px] text-zinc-500">
                       {doc.page_count} {doc.page_count === 1 ? "page" : "pages"} ·{" "}
                       {doc.chunk_count} {doc.chunk_count === 1 ? "chunk" : "chunks"} ·{" "}
                       {formatRelativeTime(doc.created_at)}
@@ -147,7 +147,7 @@ export default function DocumentList({
                       disabled={isDeleting}
                       onClick={() => setConfirmDeleteId(docId)}
                       aria-label={`Delete ${doc.filename}`}
-                      className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-rose-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:opacity-50"
+                      className="rounded-lg p-1.5 text-zinc-500 transition hover:bg-white/[0.07] hover:text-rose-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:opacity-50"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
@@ -173,7 +173,7 @@ export default function DocumentList({
                         type="button"
                         disabled={isDeleting}
                         onClick={() => setConfirmDeleteId(null)}
-                        className="rounded bg-slate-800 px-2 py-0.5 text-slate-300 hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+                        className="rounded bg-zinc-800 px-2 py-0.5 text-zinc-300 hover:bg-zinc-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400"
                       >
                         Cancel
                       </button>

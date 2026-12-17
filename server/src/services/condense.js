@@ -1,5 +1,4 @@
-import { getGeminiClient } from "../config/gemini.js";
-import { getLowestThinkingLevel } from "./llm.js";
+import { runWithLlmFallback } from "./llm.js";
 
 const CONDENSE_TIMEOUT_MS = 15_000;
 
@@ -11,25 +10,32 @@ function formatHistory(history) {
 }
 
 /**
- * Rewrites a follow-up question into a standalone question using the last ~4 messages.
- * Falls back cleanly to the original question on timeout, failure, or empty history.
+ * Rewrites a follow-up question into a standalone question using the last ~4 messages
+ * plus the currently selected document filenames so checkbox changes are respected.
  */
-export async function condenseQuestion(history, question, { abortSignal = null } = {}) {
+export async function condenseQuestion(
+  history,
+  question,
+  { abortSignal = null, providersOverride, selectedFilenames = [] } = {}
+) {
   if (!Array.isArray(history) || history.length === 0) {
     return question;
   }
 
-  const model = process.env.LLM_MODEL?.trim();
-  if (!model) return question;
+  const activeFilesLine =
+    Array.isArray(selectedFilenames) && selectedFilenames.length > 0
+      ? `\n<selected_documents>\n${selectedFilenames.join(", ")}\n</selected_documents>\n`
+      : "";
 
   const prompt = `Rewrite the user's latest follow-up question into a clear, self-contained standalone question using the conversation history so it can be used to search a document database.
 
 RULES:
 1. Resolve pronouns and ordinal references (such as "it", "they", "that", "the second one", "the third one") using the conversation history.
-2. Do NOT answer the question.
-3. If the latest question is already standalone or unrelated to the history, return it unchanged.
-4. Output ONLY the rewritten standalone question text, with no quotes or preamble.
-
+2. If <selected_documents> is provided and the latest question asks generically about "these documents", "these PDFs", "selected files", or "this document", refer to the files in <selected_documents> rather than an unrelated older document from history.
+3. Do NOT answer the question.
+4. If the latest question is already standalone or unrelated to the history, return it unchanged.
+5. Output ONLY the rewritten standalone question text, with no quotes or preamble.
+${activeFilesLine}
 <conversation_history>
 ${formatHistory(history)}
 </conversation_history>
@@ -40,24 +46,15 @@ ${question}
 STANDALONE QUESTION:`;
 
   try {
-    const client = getGeminiClient();
-    const response = await client.models.generateContent({
-      model,
-      contents: prompt,
-      config: {
-        temperature: 0.1,
-        httpOptions: { timeout: CONDENSE_TIMEOUT_MS },
-        thinkingConfig: {
-          thinkingLevel: getLowestThinkingLevel(model),
-        },
-        ...(abortSignal ? { abortSignal } : {}),
-      },
+    const rewritten = await runWithLlmFallback(prompt, {
+      temperature: 0.1,
+      timeoutMs: CONDENSE_TIMEOUT_MS,
+      abortSignal,
+      providersOverride,
     });
-
-    const rewritten = response?.text?.trim();
-    return rewritten || question;
+    return rewritten?.trim() || question;
   } catch (err) {
-    if (abortSignal?.aborted) throw err;
+    if (abortSignal?.aborted || err?.name === "AbortError") throw err;
     console.warn("condenseQuestion fallback:", err.message?.split("\n")[0] || "error");
     return question;
   }

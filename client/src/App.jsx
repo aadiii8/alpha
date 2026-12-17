@@ -6,7 +6,19 @@ import { subscribeAuthRequired } from "./api.js";
 import { useDocuments } from "./hooks/useDocuments.js";
 import { useChat } from "./hooks/useChat.js";
 
+const SIDEBAR_STORAGE_KEY = "alpha_desktop_sidebar_open";
+
+function readInitialSidebarOpen() {
+  try {
+    const saved = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+    return saved === null ? true : saved !== "false";
+  } catch {
+    return true;
+  }
+}
+
 export default function App() {
+  const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(readInitialSidebarOpen);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [needsAccessKey, setNeedsAccessKey] = useState(false);
   const [authErrorMessage, setAuthErrorMessage] = useState("");
@@ -54,6 +66,14 @@ export default function App() {
     handleDeleteConversation,
   } = useChat(authVersion);
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(isDesktopSidebarOpen));
+    } catch {
+      // Ignore storage errors in restricted environments.
+    }
+  }, [isDesktopSidebarOpen]);
+
   // Show a gentle free-tier wake-up hint whenever the initial load takes more than 2.5 seconds.
   useEffect(() => {
     if (!isLoadingDocs || needsAccessKey) {
@@ -80,11 +100,11 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-screen w-full flex-col overflow-hidden bg-slate-950 text-slate-100">
+    <div className="flex h-screen w-full flex-col overflow-hidden bg-[#050505] text-zinc-100">
       {showWakeupBanner && (
         <div
           role="status"
-          className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-1.5 text-center text-xs text-amber-200"
+          className="border-b border-amber-500/25 bg-amber-500/10 px-4 py-1.5 text-center text-xs text-amber-200"
         >
           Server is waking up, this can take up to a minute on the free plan.
         </div>
@@ -92,6 +112,8 @@ export default function App() {
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <Sidebar
+          isDesktopOpen={isDesktopSidebarOpen}
+          onToggleDesktop={() => setIsDesktopSidebarOpen((v) => !v)}
           isOpenMobile={isMobileSidebarOpen}
           onCloseMobile={() => setIsMobileSidebarOpen(false)}
           documents={documents}
@@ -125,10 +147,12 @@ export default function App() {
           isAsking={isAsking}
           totalDocuments={documents.length}
           selectedCount={selectedIds.length}
+          isDesktopSidebarOpen={isDesktopSidebarOpen}
           onSendQuestion={(question) => sendQuestion(question, selectedIds)}
           onRetryMessage={(messageId) => retryMessage(messageId, selectedIds)}
           onStopGenerating={stopGenerating}
           onClearChat={startNewChat}
+          onToggleDesktopSidebar={() => setIsDesktopSidebarOpen((v) => !v)}
           onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
         />
       </div>

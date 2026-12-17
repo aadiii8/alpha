@@ -39,8 +39,8 @@ export default function UploadPanel({ isUploading, uploadError, onClearError, on
         onDrop={handleDrop}
         className={`rounded-xl border border-dashed p-4 text-center transition-colors ${
           isDragging
-            ? "border-indigo-400 bg-indigo-500/10"
-            : "border-slate-700/90 bg-slate-900/50 hover:border-slate-600"
+            ? "border-white/40 bg-white/[0.05]"
+            : "border-white/[0.12] bg-[#101012] hover:border-white/[0.22]"
         } ${isUploading ? "opacity-75" : ""}`}
       >
         <input
@@ -55,27 +55,27 @@ export default function UploadPanel({ isUploading, uploadError, onClearError, on
 
         {isUploading ? (
           <div className="flex flex-col items-center gap-2 py-2">
-            <Loader2 className="h-6 w-6 animate-spin text-indigo-400" aria-hidden="true" />
-            <p className="text-xs leading-relaxed text-slate-300">
+            <Loader2 className="h-5 w-5 animate-spin text-zinc-200" aria-hidden="true" />
+            <p className="text-xs leading-relaxed text-zinc-300">
               Uploading and embedding, this can take a while for big files...
             </p>
           </div>
         ) : (
           <div className="flex flex-col items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-400">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.04] text-zinc-300">
               <Upload className="h-4 w-4" aria-hidden="true" />
             </div>
-            <p className="text-xs text-slate-300">Drag and drop a file here, or</p>
+            <p className="text-xs text-zinc-400">Drag and drop a file here, or</p>
             <button
               type="button"
               disabled={isUploading}
               onClick={() => inputRef.current?.click()}
-              className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-lg bg-zinc-100 px-3 py-1.5 text-xs font-medium text-zinc-950 transition hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Browse files
             </button>
-            <p className="text-[11px] text-slate-400">
-              PDF, TXT, DOCX · Max 10 MB · Max 150 PDF pages
+            <p className="font-mono text-[10px] tracking-tight text-zinc-500">
+              PDF · TXT · DOCX · Max 10 MB · Max 150p
             </p>
           </div>
         )}

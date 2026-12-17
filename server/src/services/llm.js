@@ -1,5 +1,10 @@
 import { ThinkingLevel } from "@google/genai";
 import { getGeminiClient, withGeminiRetry } from "../config/gemini.js";
+import {
+  generateOpenAiCompatible,
+  getOptionalFallbackProviders,
+  streamOpenAiCompatible,
+} from "../config/openaiCompatible.js";
 
 export const NOT_FOUND_MESSAGE = "I could not find this in the document.";
 export const LLM_TIMEOUT_MS = 60_000;
@@ -76,47 +81,55 @@ ANSWER:`;
 }
 
 const geminiLlm = {
-  async generate(prompt, modelName = getLlmModel()) {
+  async generate(
+    prompt,
+    { modelName, maxRetries = 5, timeoutMs = LLM_TIMEOUT_MS, temperature = 0.2 } = {}
+  ) {
+    const activeModel = modelName || getLlmModel();
     const client = getGeminiClient();
 
     const response = await withGeminiRetry(
       () =>
         client.models.generateContent({
-          model: modelName,
+          model: activeModel,
           contents: prompt,
           config: {
-            temperature: 0.2,
-            httpOptions: { timeout: LLM_TIMEOUT_MS },
+            temperature,
+            httpOptions: { timeout: timeoutMs },
             thinkingConfig: {
-              thinkingLevel: getLowestThinkingLevel(modelName),
+              thinkingLevel: getLowestThinkingLevel(activeModel),
             },
           },
         }),
-      { envVarName: "LLM_MODEL", modelName }
+      { envVarName: "LLM_MODEL", modelName: activeModel, maxRetries }
     );
 
-    return response?.text?.trim() || NOT_FOUND_MESSAGE;
+    return response?.text?.trim() || "";
   },
 
-  async stream(prompt, { modelName = getLlmModel(), abortSignal = null, onToken } = {}) {
+  async stream(
+    prompt,
+    { modelName, maxRetries = 5, timeoutMs = LLM_TIMEOUT_MS, temperature = 0.2, abortSignal = null, onToken } = {}
+  ) {
+    const activeModel = modelName || getLlmModel();
     const client = getGeminiClient();
 
     // Retry only while acquiring the stream (before any tokens have been sent to the client).
     const responseStream = await withGeminiRetry(
       () =>
         client.models.generateContentStream({
-          model: modelName,
+          model: activeModel,
           contents: prompt,
           config: {
-            temperature: 0.2,
-            httpOptions: { timeout: LLM_TIMEOUT_MS },
+            temperature,
+            httpOptions: { timeout: timeoutMs },
             thinkingConfig: {
-              thinkingLevel: getLowestThinkingLevel(modelName),
+              thinkingLevel: getLowestThinkingLevel(activeModel),
             },
             ...(abortSignal ? { abortSignal } : {}),
           },
         }),
-      { envVarName: "LLM_MODEL", modelName, abortSignal }
+      { envVarName: "LLM_MODEL", modelName: activeModel, maxRetries, abortSignal }
     );
 
     let fullText = "";
@@ -129,9 +142,68 @@ const geminiLlm = {
       }
     }
 
-    return fullText.trim() || NOT_FOUND_MESSAGE;
+    return fullText.trim();
   },
 };
+
+/**
+ * Builds the active LLM provider chain: Gemini primary, plus optional Groq / OpenRouter fallbacks.
+ */
+export function buildLlmProviderChain({ model, modelOverride, providersOverride } = {}) {
+  if (Array.isArray(providersOverride) && providersOverride.length > 0) {
+    return providersOverride;
+  }
+
+  const chosenGeminiModel = modelOverride || model;
+  const fallbacks = getOptionalFallbackProviders().map((cfg) => ({
+    name: cfg.name,
+    generate: (prompt, opts) => generateOpenAiCompatible(cfg, prompt, opts),
+    stream: (prompt, opts) => streamOpenAiCompatible(cfg, prompt, opts),
+  }));
+
+  // Keep shorter Gemini retry count when fallbacks exist so failures fail over promptly.
+  const maxGeminiRetries = fallbacks.length > 0 ? 1 : 5;
+  const geminiProvider = {
+    name: "Gemini",
+    generate: (prompt, opts) =>
+      geminiLlm.generate(prompt, { ...opts, modelName: chosenGeminiModel, maxRetries: maxGeminiRetries }),
+    stream: (prompt, opts) =>
+      geminiLlm.stream(prompt, { ...opts, modelName: chosenGeminiModel, maxRetries: maxGeminiRetries }),
+  };
+
+  return [geminiProvider, ...fallbacks];
+}
+
+/**
+ * Runs a non-streaming prompt across the configured provider fallback chain.
+ */
+export async function runWithLlmFallback(prompt, options = {}) {
+  const providers = buildLlmProviderChain(options);
+  let lastErr = null;
+
+  for (let i = 0; i < providers.length; i++) {
+    if (options.abortSignal?.aborted) {
+      const abortErr = new Error("Request aborted by client.");
+      abortErr.name = "AbortError";
+      throw abortErr;
+    }
+
+    const provider = providers[i];
+    try {
+      const text = await provider.generate(prompt, options);
+      if (text) return text;
+      throw new Error(`${provider.name} returned an empty response.`);
+    } catch (err) {
+      if (options.abortSignal?.aborted || err?.name === "AbortError") throw err;
+      lastErr = err;
+      if (i < providers.length - 1) {
+        console.warn(`${provider.name} failed (${err.message}); falling back to ${providers[i + 1].name}...`);
+      }
+    }
+  }
+
+  throw lastErr;
+}
 
 /**
  * Generates an answer grounded strictly in retrievedChunks.
@@ -142,11 +214,12 @@ export async function generateAnswer(question, retrievedChunks, options = {}) {
   }
 
   const prompt = buildGroundedPrompt(question, retrievedChunks, options.history);
-  return geminiLlm.generate(prompt, options.model);
+  const text = await runWithLlmFallback(prompt, options);
+  return text || NOT_FOUND_MESSAGE;
 }
 
 /**
- * Streams a grounded answer token by token via onToken(chunkText).
+ * Streams a grounded answer token by token via onToken(chunkText), failing over only before first token.
  */
 export async function streamAnswer(question, retrievedChunks, options = {}) {
   if (!retrievedChunks?.length) {
@@ -155,9 +228,38 @@ export async function streamAnswer(question, retrievedChunks, options = {}) {
   }
 
   const prompt = buildGroundedPrompt(question, retrievedChunks, options.history);
-  return geminiLlm.stream(prompt, {
-    modelName: options.model,
-    abortSignal: options.abortSignal,
-    onToken: options.onToken,
-  });
+  const providers = buildLlmProviderChain(options);
+  let lastErr = null;
+
+  for (let i = 0; i < providers.length; i++) {
+    if (options.abortSignal?.aborted) {
+      const abortErr = new Error("Request aborted by client.");
+      abortErr.name = "AbortError";
+      throw abortErr;
+    }
+
+    const provider = providers[i];
+    let emittedAnyToken = false;
+
+    try {
+      const fullText = await provider.stream(prompt, {
+        ...options,
+        onToken: (text) => {
+          emittedAnyToken = true;
+          if (options.onToken) options.onToken(text);
+        },
+      });
+      return fullText || NOT_FOUND_MESSAGE;
+    } catch (err) {
+      if (options.abortSignal?.aborted || err?.name === "AbortError") throw err;
+      // Never switch providers mid-stream once partial tokens have already reached the client.
+      if (emittedAnyToken) throw err;
+      lastErr = err;
+      if (i < providers.length - 1) {
+        console.warn(`${provider.name} stream failed (${err.message}); falling back to ${providers[i + 1].name}...`);
+      }
+    }
+  }
+
+  throw lastErr;
 }

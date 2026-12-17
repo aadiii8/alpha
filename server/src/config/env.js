@@ -74,6 +74,12 @@ export function loadEnv() {
   const accessKey = process.env.ACCESS_KEY?.trim() || null;
   const neonDatabaseUrl = process.env.NEON_DATABASE_URL?.trim() || null;
   const databaseSsl = parseOptionalBoolean("DATABASE_SSL");
+  const groqApiKey = process.env.GROQ_API_KEY?.trim() || null;
+  const groqModel = process.env.GROQ_MODEL?.trim() || "llama-3.1-8b-instant";
+  const nvidiaApiKey = process.env.NVIDIA_API_KEY?.trim() || null;
+  const nvidiaModel = process.env.NVIDIA_MODEL?.trim() || "meta/llama-3.3-70b-instruct";
+  const openrouterApiKey = process.env.OPENROUTER_API_KEY?.trim() || null;
+  const openrouterModel = process.env.OPENROUTER_MODEL?.trim() || "openrouter/free";
 
   return Object.freeze({
     nodeEnv,
@@ -86,6 +92,12 @@ export function loadEnv() {
     geminiApiKey: process.env.GEMINI_API_KEY.trim(),
     embeddingModel: process.env.EMBEDDING_MODEL.trim(),
     llmModel: process.env.LLM_MODEL.trim(),
+    groqApiKey,
+    groqModel,
+    nvidiaApiKey,
+    nvidiaModel,
+    openrouterApiKey,
+    openrouterModel,
     similarityThreshold,
     chunkSize,
     chunkOverlap,

@@ -154,20 +154,35 @@ export function useChat(authVersion = 0) {
   );
 
   const runStream = useCallback(
-    async ({ question, documentIds, userMessageId, assistantMessageId }) => {
+    async ({
+      question,
+      documentIds,
+      userMessageId,
+      assistantMessageId,
+      conversationIdOverride = undefined,
+      skipUserInsert = false,
+    }) => {
       const controller = new AbortController();
       abortRef.current = controller;
       setIsAsking(true);
 
-      let resolvedConversationId = activeConversationId;
+      let resolvedConversationId =
+        conversationIdOverride !== undefined ? conversationIdOverride : activeConversationId;
 
       try {
         await streamQuestion({
           question,
           documentIds,
-          conversationId: activeConversationId,
+          conversationId: resolvedConversationId,
+          skipUserInsert,
           signal: controller.signal,
           onSources: (payload) => {
+            if (payload.conversationId) {
+              resolvedConversationId = payload.conversationId;
+              setActiveConversationId(payload.conversationId);
+              saveActiveId(payload.conversationId);
+            }
+
             if (
               userMessageId &&
               payload.standaloneQuestion &&
@@ -245,6 +260,12 @@ export function useChat(authVersion = 0) {
           return;
         }
 
+        if (err.data?.conversationId) {
+          resolvedConversationId = err.data.conversationId;
+          setActiveConversationId(resolvedConversationId);
+          saveActiveId(resolvedConversationId);
+        }
+
         setMessages((prev) =>
           prev.map((m) =>
             m.id === assistantMessageId
@@ -256,6 +277,7 @@ export function useChat(authVersion = 0) {
                   isStreaming: false,
                   isError: true,
                   failedQuestion: question,
+                  failedConversationId: resolvedConversationId,
                 }
               : m
           )
@@ -334,6 +356,8 @@ export function useChat(authVersion = 0) {
         documentIds,
         userMessageId: null,
         assistantMessageId: messageId,
+        conversationIdOverride: target.failedConversationId ?? activeConversationId,
+        skipUserInsert: true,
       });
     },
     [isAsking, messages, runStream]

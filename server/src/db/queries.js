@@ -180,6 +180,19 @@ export async function deleteDocument(id) {
 }
 
 /**
+ * Returns active document filenames (scoped to documentIds when provided) in deterministic order.
+ */
+export async function getDocumentFilenames(documentIds = null) {
+  const hasFilter = Array.isArray(documentIds) && documentIds.length > 0;
+  const sql = hasFilter
+    ? "SELECT filename FROM documents WHERE id = ANY($1::bigint[]) ORDER BY id ASC;"
+    : "SELECT filename FROM documents ORDER BY id ASC;";
+  const params = hasFilter ? [documentIds] : [];
+  const result = await query(sql, params);
+  return result.rows.map((r) => r.filename);
+}
+
+/**
  * Finds the top-k most similar chunks using pgvector's cosine distance operator (<=>).
  * Returns similarity = 1 - distance alongside document filename and page number.
  */
@@ -208,6 +221,45 @@ export async function searchChunks(queryEmbedding, k = 4, documentIds = null) {
     ${whereClause}
     ORDER BY c.embedding <=> $1::vector ASC
     LIMIT $2;
+  `;
+
+  const result = await query(sql, params);
+  return result.rows;
+}
+
+/**
+ * Fetches up to perDocLimit closest chunks for EACH active document so one dense PDF
+ * cannot crowd out smaller documents in multi-document searches.
+ */
+export async function searchChunksBalancedCandidates(
+  queryEmbedding,
+  perDocLimit = 4,
+  documentIds = null
+) {
+  const vectorLiteral = toVectorLiteral(queryEmbedding);
+  const hasFilter = Array.isArray(documentIds) && documentIds.length > 0;
+  const params = hasFilter ? [vectorLiteral, perDocLimit, documentIds] : [vectorLiteral, perDocLimit];
+  const docWhere = hasFilter ? "WHERE d.id = ANY($3::bigint[])" : "";
+
+  const sql = `
+    SELECT sub.*
+    FROM documents d
+    ${docWhere}
+    CROSS JOIN LATERAL (
+      SELECT
+        c.id,
+        c.document_id AS "documentId",
+        d.filename,
+        c.chunk_index AS "chunkIndex",
+        c.page_number AS "pageNumber",
+        c.content,
+        1 - (c.embedding <=> $1::vector) AS similarity
+      FROM chunks c
+      WHERE c.document_id = d.id
+      ORDER BY c.embedding <=> $1::vector ASC
+      LIMIT $2
+    ) sub
+    ORDER BY sub.similarity DESC;
   `;
 
   const result = await query(sql, params);

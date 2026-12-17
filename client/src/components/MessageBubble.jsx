@@ -6,12 +6,12 @@ export default function MessageBubble({ message, canRetry, onRetry }) {
   if (message.role === "user") {
     return (
       <div className="flex flex-col items-end gap-1">
-        <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-indigo-600 px-4 py-2.5 text-sm leading-relaxed text-white shadow-sm sm:max-w-[75%]">
+        <div className="max-w-[85%] rounded-2xl rounded-br-sm border border-white/[0.12] bg-[#18181B] px-4 py-2.5 text-sm leading-relaxed text-zinc-100 sm:max-w-[75%]">
           <p className="whitespace-pre-wrap">{message.content}</p>
         </div>
         {message.searchedFor && (
-          <p className="inline-flex max-w-[85%] items-center gap-1 px-1 text-[11px] text-slate-400 sm:max-w-[75%]">
-            <Search className="h-3 w-3 shrink-0 text-indigo-400" aria-hidden="true" />
+          <p className="inline-flex max-w-[85%] items-center gap-1 px-1 text-[11px] text-zinc-500 sm:max-w-[75%]">
+            <Search className="h-3 w-3 shrink-0 text-zinc-400" aria-hidden="true" />
             <span>Searched for: {message.searchedFor}</span>
           </p>
         )}
@@ -51,12 +51,12 @@ export default function MessageBubble({ message, canRetry, onRetry }) {
   if (!message.grounded && !message.isStreaming) {
     return (
       <div className="flex justify-start">
-        <div className="max-w-[90%] rounded-2xl rounded-bl-sm border border-slate-800/80 bg-slate-900/40 px-4 py-3 text-sm text-slate-300 sm:max-w-[80%]">
-          <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-800/70 px-2.5 py-0.5 text-[11px] font-medium text-slate-400">
+        <div className="max-w-[90%] rounded-2xl rounded-bl-sm border border-white/[0.07] bg-[#0B0B0D] px-4 py-3 text-sm text-zinc-300 sm:max-w-[80%]">
+          <div className="mb-1.5 inline-flex items-center gap-1.5 rounded-full border border-white/[0.1] bg-[#141416] px-2.5 py-0.5 text-[11px] font-medium text-zinc-400">
             <SearchX className="h-3 w-3" aria-hidden="true" />
             Not found in your documents
           </div>
-          <p className="leading-relaxed text-slate-300">{message.content}</p>
+          <p className="leading-relaxed text-zinc-400">{message.content}</p>
         </div>
       </div>
     );
@@ -64,10 +64,10 @@ export default function MessageBubble({ message, canRetry, onRetry }) {
 
   return (
     <div className="flex justify-start">
-      <div className="max-w-[90%] rounded-2xl rounded-bl-sm border border-slate-800 bg-slate-900/90 px-4 py-3 text-sm text-slate-100 shadow-sm sm:max-w-[80%]">
+      <div className="max-w-[90%] rounded-2xl rounded-bl-sm border border-white/[0.08] bg-[#0E0E10] px-4 py-3 text-sm text-zinc-100 sm:max-w-[80%]">
         {message.isStreaming && !message.content ? (
-          <div className="inline-flex items-center gap-2 text-xs text-slate-300">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-400" aria-hidden="true" />
+          <div className="inline-flex items-center gap-2 text-xs text-zinc-400">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-200" aria-hidden="true" />
             <span>Searching documents and streaming answer...</span>
           </div>
         ) : (
