@@ -2,7 +2,7 @@ const DEFAULT_GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const DEFAULT_NVIDIA_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
 const DEFAULT_OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 export const DEFAULT_GROQ_MODEL = "llama-3.1-8b-instant";
-export const DEFAULT_NVIDIA_MODEL = "meta/llama-3.3-70b-instruct";
+export const DEFAULT_NVIDIA_MODEL = "google/gemma-3-12b-it";
 export const DEFAULT_OPENROUTER_MODEL = "openrouter/free";
 
 const OPTIONAL_PROVIDER_SPECS = [

@@ -77,7 +77,7 @@ export function loadEnv() {
   const groqApiKey = process.env.GROQ_API_KEY?.trim() || null;
   const groqModel = process.env.GROQ_MODEL?.trim() || "llama-3.1-8b-instant";
   const nvidiaApiKey = process.env.NVIDIA_API_KEY?.trim() || null;
-  const nvidiaModel = process.env.NVIDIA_MODEL?.trim() || "meta/llama-3.3-70b-instruct";
+  const nvidiaModel = process.env.NVIDIA_MODEL?.trim() || "google/gemma-3-12b-it";
   const openrouterApiKey = process.env.OPENROUTER_API_KEY?.trim() || null;
   const openrouterModel = process.env.OPENROUTER_MODEL?.trim() || "openrouter/free";
 
