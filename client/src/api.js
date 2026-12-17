@@ -133,11 +133,15 @@ export async function deleteDocument(id) {
   });
 }
 
-export async function askQuestion({ question, documentIds }) {
+export async function fetchChatModes() {
+  return requestJson("/api/chat/modes");
+}
+
+export async function askQuestion({ question, documentIds, mode = "fast" }) {
   return requestJson("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question, documentIds }),
+    body: JSON.stringify({ question, documentIds, mode }),
   });
 }
 
@@ -182,6 +186,7 @@ export async function streamQuestion({
   documentIds,
   conversationId,
   skipUserInsert = false,
+  mode = "fast",
   signal,
   onSources,
   onToken,
@@ -192,7 +197,7 @@ export async function streamQuestion({
     response = await fetch("/api/chat/stream", {
       method: "POST",
       headers: withAccessKeyHeaders({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ question, documentIds, conversationId, skipUserInsert }),
+      body: JSON.stringify({ question, documentIds, conversationId, skipUserInsert, mode }),
       signal,
     });
   } catch (err) {
@@ -237,7 +242,12 @@ export async function streamQuestion({
     }
 
     if (dataLines.length === 0) return;
-    const payload = JSON.parse(dataLines.join("\n"));
+    let payload;
+    try {
+      payload = JSON.parse(dataLines.join("\n"));
+    } catch {
+      throw new ApiError("Received a malformed stream response from the server.", 502);
+    }
 
     if (eventName === "sources" && onSources) {
       onSources(payload);

@@ -27,9 +27,7 @@ export function useDocuments(authVersion = 0) {
         const existingDocsSet = new Set(allIds);
         const retained = prev.filter((id) => existingDocsSet.has(id));
         const newlyAdded = allIds.filter((id) => !prevSet.has(id));
-        return prev.length === 0 && docs.length > 0 && isLoadingDocs
-          ? allIds
-          : [...retained, ...newlyAdded];
+        return [...retained, ...newlyAdded];
       });
     } catch (err) {
       if (err.status !== 401) {
@@ -38,7 +36,7 @@ export function useDocuments(authVersion = 0) {
     } finally {
       setIsLoadingDocs(false);
     }
-  }, [isLoadingDocs]);
+  }, []);
 
   useEffect(() => {
     setIsLoadingDocs(true);

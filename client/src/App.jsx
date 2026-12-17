@@ -57,6 +57,9 @@ export default function App() {
     clearChatsError,
     messages,
     isAsking,
+    chatModes,
+    chatMode,
+    setChatMode,
     sendQuestion,
     retryMessage,
     stopGenerating,
@@ -145,6 +148,9 @@ export default function App() {
         <ChatWindow
           messages={messages}
           isAsking={isAsking}
+          chatModes={chatModes}
+          chatMode={chatMode}
+          onChangeChatMode={setChatMode}
           totalDocuments={documents.length}
           selectedCount={selectedIds.length}
           isDesktopSidebarOpen={isDesktopSidebarOpen}

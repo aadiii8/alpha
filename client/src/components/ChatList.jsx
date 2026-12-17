@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, MessageSquare, Pencil, Plus, Trash2, X } from "lucide-react";
 
 function formatRelativeTime(isoDate) {
@@ -28,6 +28,11 @@ export default function ChatList({
   const [editingId, setEditingId] = useState(null);
   const [draftTitle, setDraftTitle] = useState("");
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+
+  useEffect(() => {
+    setConfirmDeleteId(null);
+    setEditingId(null);
+  }, [activeConversationId]);
 
   const startEditing = (conv) => {
     setConfirmDeleteId(null);

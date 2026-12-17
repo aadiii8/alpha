@@ -13,6 +13,9 @@ const EXAMPLE_QUESTIONS = [
 export default function ChatWindow({
   messages,
   isAsking,
+  chatModes = [],
+  chatMode = "fast",
+  onChangeChatMode,
   totalDocuments,
   selectedCount,
   isDesktopSidebarOpen = true,
@@ -37,7 +40,10 @@ export default function ChatWindow({
     if (!canSend) return;
     const text = input;
     setInput("");
-    await onSendQuestion(text);
+    const sent = await onSendQuestion(text);
+    if (sent === false) {
+      setInput((prev) => (prev ? prev : text));
+    }
   };
 
   const handleKeyDown = (e) => {
@@ -193,12 +199,49 @@ export default function ChatWindow({
             )}
           </div>
 
-          <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] text-zinc-500">
-            <span>
-              {hasSelectedDocs
-                ? "Answers strictly from your selected documents"
-                : "Chat disabled until at least 1 document is selected"}
-            </span>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-zinc-500">
+            <div className="flex flex-wrap items-center gap-2">
+              {chatModes.length > 0 && onChangeChatMode && (
+                <div
+                  role="group"
+                  aria-label="Chat answer mode"
+                  className="inline-flex items-center rounded-lg border border-white/[0.09] bg-[#0D0D10] p-0.5"
+                >
+                  {chatModes.map((m) => {
+                    const active = m.id === chatMode;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        disabled={isAsking}
+                        title={m.description ? `${m.label} (${m.model}) — ${m.description}` : m.model}
+                        aria-pressed={active}
+                        onClick={() => onChangeChatMode(m.id)}
+                        className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30 disabled:cursor-not-allowed disabled:opacity-50 ${
+                          active
+                            ? "bg-zinc-100 text-zinc-950"
+                            : "text-zinc-400 hover:text-zinc-200"
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <span className="text-zinc-500">
+                {hasSelectedDocs
+                  ? (() => {
+                      const activeOption = chatModes.find((m) => m.id === chatMode);
+                      return activeOption
+                        ? `Model: ${activeOption.model}`
+                        : "Answers strictly from your selected documents";
+                    })()
+                  : "Chat disabled until at least 1 document is selected"}
+              </span>
+            </div>
+
             {input.length >= 800 && (
               <span className={input.length >= 980 ? "text-amber-400" : "text-zinc-400"}>
                 {input.length} / {MAX_QUESTION_LENGTH}

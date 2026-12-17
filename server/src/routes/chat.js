@@ -1,4 +1,5 @@
 import express from "express";
+import { env } from "../config/env.js";
 import {
   createConversation,
   getConversationWithMessages,
@@ -8,7 +9,12 @@ import {
   insertMessage,
 } from "../db/queries.js";
 import { retrieveContext } from "../services/retriever.js";
-import { generateAnswer, NOT_FOUND_MESSAGE, streamAnswer } from "../services/llm.js";
+import {
+  generateAnswer,
+  isNotFoundResponse,
+  NOT_FOUND_MESSAGE,
+  streamAnswer,
+} from "../services/llm.js";
 import { condenseQuestion } from "../services/condense.js";
 import { consumeDailyChatQuota } from "../services/quota.js";
 import { chatRateLimiter } from "../middleware/security.js";
@@ -19,6 +25,27 @@ const SNIPPET_LENGTH = 200;
 const PING_INTERVAL_MS = 15_000;
 
 const router = express.Router();
+
+function getChatModes() {
+  return [
+    {
+      id: "fast",
+      label: "Fast",
+      model: env.llmModel,
+      description: "Quick answers & higher free-tier quota",
+    },
+    {
+      id: "quality",
+      label: "Quality",
+      model: env.qualityLlmModel,
+      description: "Deeper synthesis across pages",
+    },
+  ];
+}
+
+function resolveModelForMode(mode) {
+  return mode === "quality" ? env.qualityLlmModel : env.llmModel;
+}
 
 function makeSnippet(text) {
   const clean = (text || "").replace(/\s+/g, " ").trim();
@@ -63,13 +90,13 @@ function validateChatRequest(body) {
       return { error: "documentIds must be an array of integers." };
     }
     const allPositiveInts = body.documentIds.every(
-      (id) => Number.isInteger(id) && id > 0
+      (id) => Number.isSafeInteger(id) && id > 0
     );
     if (!allPositiveInts) {
       return { error: "documentIds must be an array of positive integers." };
     }
     if (body.documentIds.length > 0) {
-      documentIds = body.documentIds;
+      documentIds = [...new Set(body.documentIds)];
     }
   }
 
@@ -83,8 +110,23 @@ function validateChatRequest(body) {
 
   const skipUserInsert = body?.skipUserInsert === true;
 
-  return { question, documentIds, conversationId, skipUserInsert };
+  let mode = "fast";
+  if (body?.mode !== undefined && body?.mode !== null) {
+    if (typeof body.mode !== "string" || !["fast", "quality"].includes(body.mode.trim())) {
+      return { error: "Invalid chat mode. Use 'fast' or 'quality'." };
+    }
+    mode = body.mode.trim();
+  }
+
+  return { question, documentIds, conversationId, skipUserInsert, mode };
 }
+
+router.get("/chat/modes", (req, res) => {
+  return res.json({
+    defaultMode: "fast",
+    modes: getChatModes(),
+  });
+});
 
 router.post("/chat", chatRateLimiter, async (req, res, next) => {
   try {
@@ -93,7 +135,8 @@ router.post("/chat", chatRateLimiter, async (req, res, next) => {
       return res.status(400).json({ error: parsed.error });
     }
 
-    const { question, documentIds } = parsed;
+    const { question, documentIds, mode } = parsed;
+    const activeModel = resolveModelForMode(mode);
     const docsExist = await hasMatchingDocuments(documentIds);
     if (!docsExist) {
       return res.status(400).json({ error: "Upload a document first" });
@@ -115,15 +158,19 @@ router.post("/chat", chatRateLimiter, async (req, res, next) => {
         answer: NOT_FOUND_MESSAGE,
         grounded: false,
         sources: [],
+        mode,
+        model: activeModel,
       });
     }
 
-    const answer = await generateAnswer(question, chunks);
-    if (answer.trim() === NOT_FOUND_MESSAGE) {
+    const answer = await generateAnswer(question, chunks, { modelOverride: activeModel });
+    if (isNotFoundResponse(answer)) {
       return res.json({
         answer: NOT_FOUND_MESSAGE,
         grounded: false,
         sources: [],
+        mode,
+        model: activeModel,
       });
     }
 
@@ -131,6 +178,8 @@ router.post("/chat", chatRateLimiter, async (req, res, next) => {
       answer,
       grounded: true,
       sources: formatSources(chunks),
+      mode,
+      model: activeModel,
     });
   } catch (err) {
     return next(err);
@@ -144,7 +193,8 @@ router.post("/chat/stream", chatRateLimiter, async (req, res, next) => {
       return res.status(400).json({ error: parsed.error });
     }
 
-    const { question, documentIds, conversationId, skipUserInsert } = parsed;
+    const { question, documentIds, conversationId, skipUserInsert, mode } = parsed;
+    const activeModel = resolveModelForMode(mode);
     const docsExist = await hasMatchingDocuments(documentIds);
     if (!docsExist) {
       return res.status(400).json({ error: "Upload a document first" });
@@ -259,6 +309,8 @@ router.post("/chat/stream", chatRateLimiter, async (req, res, next) => {
           standaloneQuestion,
           conversationId: activeConversationId,
           userMessageId: userMsg.id,
+          mode,
+          model: activeModel,
         });
         sendEvent("token", { text: NOT_FOUND_MESSAGE });
 
@@ -277,6 +329,8 @@ router.post("/chat/stream", chatRateLimiter, async (req, res, next) => {
           conversationId: activeConversationId,
           userMessageId: userMsg.id,
           assistantMessageId: assistantMsg.id,
+          mode,
+          model: activeModel,
         });
         return;
       }
@@ -289,10 +343,13 @@ router.post("/chat/stream", chatRateLimiter, async (req, res, next) => {
         standaloneQuestion,
         conversationId: activeConversationId,
         userMessageId: userMsg.id,
+        mode,
+        model: activeModel,
       });
 
       const fullAnswer = await streamAnswer(standaloneQuestion, chunks, {
         history,
+        modelOverride: activeModel,
         abortSignal: abortController.signal,
         onToken: (text) => {
           streamedPartialText += text;
@@ -314,7 +371,7 @@ router.post("/chat/stream", chatRateLimiter, async (req, res, next) => {
         return;
       }
 
-      const isRefusal = fullAnswer.trim() === NOT_FOUND_MESSAGE;
+      const isRefusal = isNotFoundResponse(fullAnswer);
       const finalGrounded = !isRefusal;
       const finalSources = isRefusal ? [] : sources;
       const finalContent = isRefusal ? NOT_FOUND_MESSAGE : fullAnswer;
@@ -334,6 +391,8 @@ router.post("/chat/stream", chatRateLimiter, async (req, res, next) => {
         conversationId: activeConversationId,
         userMessageId: userMsg.id,
         assistantMessageId: assistantMsg.id,
+        mode,
+        model: activeModel,
       });
     } catch (err) {
       if (abortController.signal.aborted || err?.name === "AbortError") {

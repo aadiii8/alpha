@@ -97,7 +97,12 @@ export async function parsePdfBuffer(buffer, { maxPages = MAX_PDF_PAGES } = {}) 
     verbosity: VerbosityLevel.ERRORS,
   });
 
-  const pdfDoc = await loadingTask.promise;
+  const pdfDoc = await loadingTask.promise.catch((err) => {
+    if (err?.name === "PasswordException") {
+      throw createHttpError(422, "Password-protected PDFs are not supported.");
+    }
+    throw createHttpError(422, "Could not read this PDF file (it may be corrupted or invalid).");
+  });
   try {
     if (maxPages && pdfDoc.numPages > maxPages) {
       throw createHttpError(
@@ -117,6 +122,9 @@ export async function parsePdfBuffer(buffer, { maxPages = MAX_PDF_PAGES } = {}) 
       page.cleanup();
     }
     return pages;
+  } catch (err) {
+    if (err.status) throw err;
+    throw createHttpError(422, "Failed to extract text from this PDF file.");
   } finally {
     await loadingTask.destroy();
   }
@@ -131,9 +139,15 @@ export async function parsePdf(filePath) {
 }
 
 const ALLOWED_MIMES_BY_EXT = {
-  ".pdf": new Set(["application/pdf", "application/octet-stream", ""]),
-  ".txt": new Set(["text/plain", "application/octet-stream", ""]),
-  ".docx": new Set([DOCX_MIME, "application/octet-stream", ""]),
+  ".pdf": new Set(["application/pdf", "application/x-pdf", "application/octet-stream", ""]),
+  ".txt": new Set(["text/plain", "text/markdown", "application/octet-stream", ""]),
+  ".docx": new Set([
+    DOCX_MIME,
+    "application/zip",
+    "application/x-zip-compressed",
+    "application/octet-stream",
+    "",
+  ]),
 };
 
 function resolveDocumentKind(filename, mimeType) {
@@ -174,6 +188,10 @@ export async function parseDocument({ buffer, filename, mimeType }) {
     return splitTextIntoVirtualPages(Buffer.from(buffer).toString("utf8"));
   }
 
-  const { value } = await mammoth.extractRawText({ buffer: Buffer.from(buffer) });
-  return splitTextIntoVirtualPages(value || "");
+  try {
+    const { value } = await mammoth.extractRawText({ buffer: Buffer.from(buffer) });
+    return splitTextIntoVirtualPages(value || "");
+  } catch {
+    throw createHttpError(422, "Could not read this DOCX file (it may be corrupted or invalid).");
+  }
 }

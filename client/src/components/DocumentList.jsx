@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AlertCircle, FileText, Trash2, X } from "lucide-react";
 
 function formatRelativeTime(isoDate) {
@@ -31,6 +31,10 @@ export default function DocumentList({
   onDelete,
 }) {
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+
+  useEffect(() => {
+    setConfirmDeleteId(null);
+  }, [documents]);
 
   return (
     <section aria-label="Uploaded documents" className="flex min-h-0 flex-1 flex-col">

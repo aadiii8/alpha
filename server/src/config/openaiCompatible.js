@@ -187,6 +187,23 @@ export async function streamOpenAiCompatible(provider, prompt, options = {}) {
         }
       }
     }
+
+    const trailing = buffer.trim();
+    if (trailing && trailing.startsWith("data:")) {
+      const payload = trailing.slice(5).trim();
+      if (payload && payload !== "[DONE]") {
+        try {
+          const parsed = JSON.parse(payload);
+          const delta = parsed?.choices?.[0]?.delta?.content;
+          if (typeof delta === "string" && delta.length > 0) {
+            fullText += delta;
+            if (onToken) onToken(delta);
+          }
+        } catch {
+          // Ignore incomplete trailing JSON fragment.
+        }
+      }
+    }
   } catch (err) {
     throw normalizeAbortOrTimeoutError(err, abortSignal, provider.name);
   } finally {

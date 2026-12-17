@@ -9,6 +9,14 @@ import {
 export const NOT_FOUND_MESSAGE = "I could not find this in the document.";
 export const LLM_TIMEOUT_MS = 60_000;
 
+export function isNotFoundResponse(text) {
+  const normalized = (text || "")
+    .trim()
+    .replace(/^["'`]+|["'`]+$/g, "")
+    .trim();
+  return normalized === NOT_FOUND_MESSAGE || normalized === NOT_FOUND_MESSAGE.slice(0, -1);
+}
+
 function getLlmModel() {
   const model = process.env.LLM_MODEL?.trim();
   if (!model) {

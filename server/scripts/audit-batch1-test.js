@@ -42,13 +42,16 @@ try {
   assert.deepEqual([...docSet].sort((a, b) => a - b), [10, 20, 30]);
   pass("Fix 3a) selectBalancedChunks guarantees representation for every matching document in top-k");
 
-  // Check Fix 3b: SQL CROSS JOIN LATERAL runs cleanly against real PostgreSQL (0 Gemini calls)
+  // Check Fix 3b: SQL CROSS JOIN LATERAL runs cleanly against real PostgreSQL (0 Gemini calls), both unfiltered and filtered
   const unitVec = Array.from({ length: 768 }, (_, i) => (i === 0 ? 1 : 0));
   const lateralRows = await searchChunksBalancedCandidates(unitVec, 2);
   assert.ok(Array.isArray(lateralRows));
   const filenames = await getDocumentFilenames();
   assert.ok(filenames.length >= 1, "Expected at least 1 document in DB for checks");
-  pass(`Fix 3b) searchChunksBalancedCandidates SQL runs cleanly (${lateralRows.length} rows across ${filenames.length} docs)`);
+  const firstDocId = Number(lateralRows[0].documentId);
+  const filteredRows = await searchChunksBalancedCandidates(unitVec, 2, [firstDocId]);
+  assert.ok(filteredRows.length > 0 && filteredRows.every((r) => Number(r.documentId) === firstDocId));
+  pass(`Fix 3b) searchChunksBalancedCandidates SQL runs cleanly unfiltered (${lateralRows.length} rows across ${filenames.length} docs) & filtered (${filteredRows.length} rows for doc ${firstDocId})`);
 
   // Check Fix 2: condenseQuestion receives active selectedFilenames
   let capturedPrompt = "";

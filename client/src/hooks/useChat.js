@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   deleteConversation,
+  fetchChatModes,
   fetchConversation,
   fetchConversations,
   renameConversation,
@@ -8,6 +9,29 @@ import {
 } from "../api.js";
 
 const STORAGE_KEY = "alpha.activeConversationId";
+const MODE_STORAGE_KEY = "alpha.chatMode";
+
+const DEFAULT_MODES = [
+  { id: "fast", label: "Fast", model: "gemini-3.5-flash-lite", description: "Quick answers & higher free-tier quota" },
+  { id: "quality", label: "Quality", model: "gemini-3.8-flash", description: "Deeper synthesis across pages" },
+];
+
+function readSavedMode() {
+  try {
+    const saved = localStorage.getItem(MODE_STORAGE_KEY);
+    return saved === "quality" ? "quality" : "fast";
+  } catch {
+    return "fast";
+  }
+}
+
+function saveMode(mode) {
+  try {
+    localStorage.setItem(MODE_STORAGE_KEY, mode);
+  } catch {
+    // Ignore storage errors in restricted browser contexts.
+  }
+}
 
 let nextMessageId = 1;
 function makeId() {
@@ -44,6 +68,14 @@ export function useChat(authVersion = 0) {
   const [chatsError, setChatsError] = useState(null);
   const [messages, setMessages] = useState([]);
   const [isAsking, setIsAsking] = useState(false);
+  const [chatModes, setChatModes] = useState(DEFAULT_MODES);
+  const [chatMode, setChatModeState] = useState(readSavedMode);
+
+  const setChatMode = useCallback((nextMode) => {
+    const normalized = nextMode === "quality" ? "quality" : "fast";
+    setChatModeState(normalized);
+    saveMode(normalized);
+  }, []);
 
   const abortRef = useRef(null);
 
@@ -91,9 +123,15 @@ export function useChat(authVersion = 0) {
     let mounted = true;
     (async () => {
       try {
-        const list = await fetchConversations();
+        const [list, modesData] = await Promise.all([
+          fetchConversations(),
+          fetchChatModes().catch(() => null),
+        ]);
         if (!mounted) return;
         setConversations(list);
+        if (Array.isArray(modesData?.modes) && modesData.modes.length > 0) {
+          setChatModes(modesData.modes);
+        }
 
         const savedId = readSavedId();
         if (savedId && list.some((c) => c.id === savedId)) {
@@ -161,13 +199,16 @@ export function useChat(authVersion = 0) {
       assistantMessageId,
       conversationIdOverride = undefined,
       skipUserInsert = false,
+      modeOverride = undefined,
     }) => {
       const controller = new AbortController();
       abortRef.current = controller;
       setIsAsking(true);
+      const activeMode = modeOverride || chatMode;
 
       let resolvedConversationId =
         conversationIdOverride !== undefined ? conversationIdOverride : activeConversationId;
+      let receivedDone = false;
 
       try {
         await streamQuestion({
@@ -175,6 +216,7 @@ export function useChat(authVersion = 0) {
           documentIds,
           conversationId: resolvedConversationId,
           skipUserInsert,
+          mode: activeMode,
           signal: controller.signal,
           onSources: (payload) => {
             if (payload.conversationId) {
@@ -219,6 +261,7 @@ export function useChat(authVersion = 0) {
             );
           },
           onDone: (payload) => {
+            receivedDone = true;
             resolvedConversationId = payload.conversationId;
             if (payload.conversationId) {
               setActiveConversationId(payload.conversationId);
@@ -242,6 +285,10 @@ export function useChat(authVersion = 0) {
           },
         });
 
+        if (!receivedDone && !controller.signal.aborted) {
+          throw new Error("Stream ended unexpectedly before completion.");
+        }
+
         await refreshConversations();
       } catch (err) {
         if (err.name === "AbortError") {
@@ -256,7 +303,11 @@ export function useChat(authVersion = 0) {
                 : m
             )
           );
-          await refreshConversations();
+          if (!receivedDone && !controller.signal.aborted) {
+          throw new Error("Stream ended unexpectedly before completion.");
+        }
+
+        await refreshConversations();
           return;
         }
 
@@ -284,7 +335,11 @@ export function useChat(authVersion = 0) {
         );
 
         if (resolvedConversationId) {
-          await refreshConversations();
+          if (!receivedDone && !controller.signal.aborted) {
+          throw new Error("Stream ended unexpectedly before completion.");
+        }
+
+        await refreshConversations();
         }
       } finally {
         if (abortRef.current === controller) {
@@ -293,7 +348,7 @@ export function useChat(authVersion = 0) {
         setIsAsking(false);
       }
     },
-    [activeConversationId, refreshConversations]
+    [activeConversationId, chatMode, refreshConversations]
   );
 
   const sendQuestion = useCallback(
@@ -375,6 +430,9 @@ export function useChat(authVersion = 0) {
     clearChatsError: () => setChatsError(null),
     messages,
     isAsking,
+    chatModes,
+    chatMode,
+    setChatMode,
     sendQuestion,
     retryMessage,
     stopGenerating,

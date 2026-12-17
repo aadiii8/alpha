@@ -81,8 +81,13 @@ function splitPageText(text, chunkSize, overlap) {
  * Returns [{ text, pageNumber, chunkIndex }].
  */
 export function chunkPages(pages, options = {}) {
-  const chunkSize = options.chunkSize ?? getConfiguredChunkSize();
-  const overlap = options.overlap ?? getConfiguredOverlap();
+  const rawChunkSize = options.chunkSize ?? getConfiguredChunkSize();
+  const chunkSize = Number.isInteger(rawChunkSize) && rawChunkSize >= 100 ? rawChunkSize : DEFAULT_CHUNK_SIZE;
+  const rawOverlap = options.overlap ?? getConfiguredOverlap();
+  const overlap = Math.min(
+    Number.isInteger(rawOverlap) && rawOverlap >= 0 ? rawOverlap : DEFAULT_OVERLAP,
+    Math.floor(chunkSize * 0.5)
+  );
 
   const chunks = [];
   let chunkIndex = 0;

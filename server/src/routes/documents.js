@@ -131,7 +131,7 @@ router.get("/documents", async (req, res, next) => {
 router.delete("/documents/:id", async (req, res, next) => {
   try {
     const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
+    if (!Number.isSafeInteger(id) || id <= 0) {
       return res.status(400).json({ error: "Invalid document id." });
     }
 

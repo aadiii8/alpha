@@ -239,12 +239,15 @@ export async function searchChunksBalancedCandidates(
   const vectorLiteral = toVectorLiteral(queryEmbedding);
   const hasFilter = Array.isArray(documentIds) && documentIds.length > 0;
   const params = hasFilter ? [vectorLiteral, perDocLimit, documentIds] : [vectorLiteral, perDocLimit];
-  const docWhere = hasFilter ? "WHERE d.id = ANY($3::bigint[])" : "";
+  const docWhere = hasFilter ? "WHERE id = ANY($3::bigint[])" : "";
 
   const sql = `
     SELECT sub.*
-    FROM documents d
-    ${docWhere}
+    FROM (
+      SELECT id, filename
+      FROM documents
+      ${docWhere}
+    ) d
     CROSS JOIN LATERAL (
       SELECT
         c.id,

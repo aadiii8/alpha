@@ -74,6 +74,8 @@ export function loadEnv() {
   const accessKey = process.env.ACCESS_KEY?.trim() || null;
   const neonDatabaseUrl = process.env.NEON_DATABASE_URL?.trim() || null;
   const databaseSsl = parseOptionalBoolean("DATABASE_SSL");
+  const geminiModel = process.env.LLM_MODEL.trim();
+  const qualityLlmModel = process.env.QUALITY_LLM_MODEL?.trim() || "gemini-3.8-flash";
   const groqApiKey = process.env.GROQ_API_KEY?.trim() || null;
   const groqModel = process.env.GROQ_MODEL?.trim() || "llama-3.1-8b-instant";
   const nvidiaApiKey = process.env.NVIDIA_API_KEY?.trim() || null;
@@ -91,7 +93,8 @@ export function loadEnv() {
     databaseSsl,
     geminiApiKey: process.env.GEMINI_API_KEY.trim(),
     embeddingModel: process.env.EMBEDDING_MODEL.trim(),
-    llmModel: process.env.LLM_MODEL.trim(),
+    llmModel: geminiModel,
+    qualityLlmModel,
     groqApiKey,
     groqModel,
     nvidiaApiKey,
